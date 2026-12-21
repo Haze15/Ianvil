@@ -329,7 +329,7 @@ struct InfoPlistRawXMLView: View {
                         Label(isWrapped ? "Wrap: On" : "Wrap: Off", systemImage: isWrapped ? "text.alignleft" : "text.chevron.right")
                             .font(.footnote)
                     }
-                    .buttonStyle(IanvilGlassButtonStyle(prominent: false))
+                    .ianvilButton()
                     
                     #if !os(tvOS)
                     SwiftUI.Button {
@@ -346,7 +346,7 @@ struct InfoPlistRawXMLView: View {
                         Label(isCopied ? "Copied!" : "Copy XML", systemImage: isCopied ? "checkmark" : "doc.on.doc")
                             .font(.footnote)
                     }
-                    .buttonStyle(IanvilGlassButtonStyle(prominent: true))
+                    .ianvilButton(prominent: true)
                     .tint(isCopied ? .green : .accentColor)
                     #endif
                 }
@@ -420,7 +420,7 @@ struct InfoPlistRawView: View {
                         Label(isWrapped ? "Wrap: On" : "Wrap: Off", systemImage: isWrapped ? "text.alignleft" : "text.chevron.right")
                             .font(.footnote)
                     }
-                    .buttonStyle(IanvilGlassButtonStyle(prominent: false))
+                    .ianvilButton()
                     
                     #if !os(tvOS)
                     SwiftUI.Button {
@@ -437,7 +437,7 @@ struct InfoPlistRawView: View {
                         Label(isCopied ? "Copied!" : "Copy JSON", systemImage: isCopied ? "checkmark" : "doc.on.doc")
                             .font(.footnote)
                     }
-                    .buttonStyle(IanvilGlassButtonStyle(prominent: true))
+                    .ianvilButton(prominent: true)
                     .tint(isCopied ? .green : .accentColor)
                     #endif
                 }

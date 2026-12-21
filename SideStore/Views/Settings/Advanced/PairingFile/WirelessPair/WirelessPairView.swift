@@ -126,7 +126,7 @@ struct WirelessPairView: View {
                         }
                     }
                     .font(.headline)
-                    .foregroundColor(.white)
+                    .foregroundColor(viewModel.isAdvertising ? .white : .black)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
                     .background(viewModel.isAdvertising ? Color.red : Color.accentColor)

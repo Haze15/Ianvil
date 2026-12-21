@@ -612,7 +612,7 @@ public struct EntitlementsCustomizationCoreView: View {
                     Text("Add")
                         .font(.system(size: 13, weight: .bold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(.black)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(Color.accentColor)

@@ -1195,10 +1195,8 @@ public final class LibimobiledeviceGateway: BaseDeviceGateway, DeviceGatewayAPI,
 
     func syncDebugApp(appId: String) throws {
         if pairingFileType == .rppairing {
-            try withRSDService(.debugserver) { stream in
-                debugLog("[LibimobiledeviceGateway] RSD debugApp connected to debugserver for \(appId)")
-            }
-            return
+            // Attaching over RSD is not implemented here. Fail instead of reporting JIT as enabled.
+            throw LibimobiledeviceGatewayError(.unsupportedOperation, reason: "debugApp over Remote Pairing (switch the Minimuxer backend to idevice)")
         }
 
         try withService(
@@ -1230,10 +1228,8 @@ public final class LibimobiledeviceGateway: BaseDeviceGateway, DeviceGatewayAPI,
 
     func syncDebugProcess(pid: UInt32) throws {
         if pairingFileType == .rppairing {
-            try withRSDService(.debugserver) { stream in
-                debugLog("[LibimobiledeviceGateway] RSD debugProcess connected to debugserver for PID \(pid)")
-            }
-            return
+            // Attaching over RSD is not implemented here. Fail instead of reporting JIT as enabled.
+            throw LibimobiledeviceGatewayError(.unsupportedOperation, reason: "debugProcess over Remote Pairing (switch the Minimuxer backend to idevice)")
         }
 
         try withService(

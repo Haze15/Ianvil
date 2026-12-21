@@ -349,7 +349,7 @@ private struct SelectionActionBarView: View {
                     .font(.caption.bold())
                     .lineLimit(1)
             }
-            .buttonStyle(IanvilGlassButtonStyle(prominent: false))
+            .ianvilButton()
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
             .disabled(selectedURLs.isEmpty)
@@ -368,7 +368,7 @@ private struct SelectionActionBarView: View {
                     .font(.caption.bold())
                     .lineLimit(1)
             }
-            .buttonStyle(IanvilGlassButtonStyle(prominent: false))
+            .ianvilButton()
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
             .disabled(selectedURLs.isEmpty)
@@ -382,7 +382,7 @@ private struct SelectionActionBarView: View {
                     .font(.caption.bold())
                     .lineLimit(1)
             }
-            .buttonStyle(IanvilGlassButtonStyle(prominent: true))
+            .ianvilButton(prominent: true)
             .tint(.red)
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -440,7 +440,7 @@ private struct BottomInformationBarView: View {
                     Label(pasteLabelText, systemImage: "doc.on.clipboard")
                         .font(.caption.bold())
                 }
-                .buttonStyle(IanvilGlassButtonStyle(prominent: true))
+                .ianvilButton(prominent: true)
                 .controlSize(.small)
             }
         }

@@ -45,9 +45,10 @@ final class EnableJITOperation: BaseStandaloneOperation<StandaloneOperationConte
     private func enableJIT(for installedApp: InstalledApp) async throws
     {
         let userdefaults = UserDefaults.standard
-        let dbContext = self.context.dbBackgroundContext
+        // Read the app on the context that owns it: it usually comes from the view context.
+        let appContext = installedApp.managedObjectContext ?? self.context.dbBackgroundContext
 
-        let (targetBundleId, appName) = await dbContext.perform {
+        let (targetBundleId, appName) = await appContext.perform {
             (installedApp.resignedBundleIdentifier, installedApp.name)
         }
 
@@ -148,7 +149,12 @@ func enableJITSideJITServer(serverURL: URL, bundleIdentifier: String, appName: S
     let fullURL = serverURLWithUDID.appendingPathComponent(bundleIdentifier)
 
     debugLog("[EnableJITOperation] Requesting JIT from SideJITServer at: \(fullURL)")
-    let (data, _) = try await URLSession.shared.data(from: fullURL)
+    let data: Data
+    do {
+        (data, _) = try await URLSession.shared.data(from: fullURL)
+    } catch is URLError {
+        throw SideJITServerErrorType.errorConnecting
+    }
 
     guard let dataString = String(data: data, encoding: .utf8) else {
         debugLog("[EnableJITOperation] SideJITServer returned non-UTF8 response data (size: \(data.count) bytes)")

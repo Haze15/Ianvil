@@ -77,7 +77,7 @@ struct PrivateKeyTextInputView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                     }
-                    .buttonStyle(IanvilGlassButtonStyle(prominent: false))
+                    .ianvilButton()
                     
                     SwiftUI.Button {
                         if let keyData = text.data(using: .utf8) {
@@ -96,7 +96,7 @@ struct PrivateKeyTextInputView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                     }
-                    .buttonStyle(IanvilGlassButtonStyle(prominent: true))
+                    .ianvilButton(prominent: true)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding(.horizontal)

@@ -88,6 +88,7 @@ class VibrantButton: UIButton
         {
             var backgroundConfig = UIBackgroundConfiguration.clear()
             backgroundConfig.visualEffect = blurEffect
+            if #available(iOS 26.0, tvOS 26.0, *) { backgroundConfig.visualEffect = UIGlassEffect() }
 
             var config = UIButton.Configuration.plain()
             config.cornerStyle = .capsule

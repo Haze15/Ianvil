@@ -46,6 +46,9 @@ class NavigationBar: UINavigationBar
     private func initialize()
     {
         #if !os(tvOS)
+        // iOS 26 bars are Liquid Glass by default; a custom appearance would replace it.
+        if #available(iOS 26.0, *), self.barTintColor == nil { return }
+
         let standardAppearance = UINavigationBarAppearance()
         standardAppearance.configureWithDefaultBackground()
         standardAppearance.shadowColor = nil

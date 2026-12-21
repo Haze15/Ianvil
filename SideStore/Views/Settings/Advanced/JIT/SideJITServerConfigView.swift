@@ -126,7 +126,7 @@ struct SideJITServerConfigView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Enable SideJITServer")
                             .font(.body.weight(.semibold))
-                        Text("Required for JIT on iOS 17+")
+                        Text("Enables JIT through a computer on iOS 17+. When off, JIT is enabled directly on the device.")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
@@ -352,7 +352,7 @@ struct SideJITServerConfigView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
-                Text("When SideStore triggers JIT, SideJITServer sends the debug attach signal and enables Just-In-Time execution instantly.")
+                Text("When Ianvil triggers JIT, SideJITServer sends the debug attach signal and enables Just-In-Time execution instantly.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -363,7 +363,7 @@ struct SideJITServerConfigView: View {
     private var copiedToastView: some View {
         Text("Copied to Clipboard")
             .font(.subheadline.weight(.medium))
-            .foregroundColor(.white)
+            .foregroundColor(.black)
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .background(Capsule().fill(Color.accentColor))
