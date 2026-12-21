@@ -1,0 +1,56 @@
+name: Build Ianvil IPA (unsigned)
+
+# shortcut: no signing at all. Produces an UNSIGNED .ipa — fine to sideload
+# via AltStore/SideStore/your own tool, which do the signing on install.
+# Revisit only if you need a pre-signed artifact instead.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+
+      - name: Build unsigned .app
+        run: |
+          xcodebuild build \
+            -project AltStore.xcodeproj \
+            -scheme "SideStore" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package .ipa
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/build/Build/Products" -maxdepth 2 -name "*.app" -print -quit)
+          echo "Found app: $APP_PATH"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          zip -qr Ianvil-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ianvil-ipa-unsigned
+          path: ${{ runner.temp }}/Ianvil-unsigned.ipa
