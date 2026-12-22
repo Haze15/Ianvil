@@ -7,67 +7,79 @@ use idevice::{
     lockdown::LockdownClient,
     provider::UsbmuxdProvider,
     remote_pairing::{RemotePairingLockdownService, RpPairingFile},
-    usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdConnection},
+    usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdConnection, UsbmuxdDevice},
 };
 use plist::{Dictionary, Value};
 use rootcause::prelude::*;
-
-use crate::prompt;
 
 const LABEL: &str = "ianvil-installer";
 /// Ianvil splits this file into its lockdown and remote pairing halves at launch.
 const PAIRING_PATH: &str = "/Documents/ALTPairingFile.mobiledevicepairing";
 
-pub struct Device {
+#[derive(serde::Serialize)]
+pub struct Info {
+    udid: String,
     pub name: String,
-    pub version: String,
+    version: String,
+    /// False until the user accepts this computer on the iPhone.
+    trusted: bool,
+}
+
+pub struct Device {
+    pub info: Info,
     pub provider: UsbmuxdProvider,
-    pub udid: String,
 }
 
 async fn usbmuxd() -> Result<UsbmuxdConnection, Report> {
     Ok(UsbmuxdConnection::default()
         .await
         .context(if cfg!(windows) {
-            "Service Apple introuvable : installe « Appareils Apple » ou iTunes, puis relance"
+            "Service Apple introuvable : installe « Appareils Apple » depuis le Microsoft Store"
         } else {
             "usbmuxd introuvable"
         })?)
 }
 
-pub async fn select() -> Result<Device, Report> {
+pub async fn list() -> Result<Vec<Info>, Report> {
+    let mut infos = Vec::new();
+    for device in usb_devices().await? {
+        // One device being unplugged must not hide the others.
+        if let Ok(device) = connect(&device).await {
+            infos.push(device.info);
+        }
+    }
+    Ok(infos)
+}
+
+pub async fn open(udid: &str) -> Result<Device, Report> {
+    let devices = usb_devices().await?;
+    let device = devices
+        .iter()
+        .find(|d| d.udid == udid)
+        .ok_or_else(|| report!("L'iPhone n'est plus branché"))?;
+    let device = connect(device).await?;
+    if !device.info.trusted {
+        bail!("Déverrouille l'iPhone et touche « Se fier à cet ordinateur »");
+    }
+    Ok(device)
+}
+
+async fn usb_devices() -> Result<Vec<UsbmuxdDevice>, Report> {
     let mut devices = usbmuxd().await?.get_devices().await?;
     devices.retain(|d| matches!(d.connection_type, Connection::Usb));
-    let chosen = match devices.len() {
-        0 => bail!("Aucun iPhone branché en USB"),
-        1 => 0,
-        n => {
-            println!("Plusieurs appareils :");
-            for (i, d) in devices.iter().enumerate() {
-                println!("  {}  {}", i + 1, d.udid);
-            }
-            prompt::index("Lequel ?", n)?
-        }
-    };
-    let udid = devices[chosen].udid.clone();
-    let provider = devices[chosen].to_provider(UsbmuxdAddr::from_env_var()?, LABEL);
+    Ok(devices)
+}
 
-    // Fails now, not after the login, when the computer is not trusted yet.
-    usbmuxd()
-        .await?
-        .get_pair_record(&udid)
-        .await
-        .context("Déverrouille l'iPhone, touche « Se fier à cet ordinateur », puis relance")?;
-
+async fn connect(device: &UsbmuxdDevice) -> Result<Device, Report> {
+    let provider = device.to_provider(UsbmuxdAddr::from_env_var()?, LABEL);
     let mut lockdown = LockdownClient::connect(&provider).await?;
-    let name = text(&mut lockdown, "DeviceName").await?;
-    let version = text(&mut lockdown, "ProductVersion").await?;
-    Ok(Device {
-        name,
-        version,
-        provider,
-        udid,
-    })
+    let info = Info {
+        udid: device.udid.clone(),
+        name: text(&mut lockdown, "DeviceName").await?,
+        version: text(&mut lockdown, "ProductVersion").await?,
+        trusted: usbmuxd().await?.get_pair_record(&device.udid).await.is_ok(),
+    };
+    Ok(Device { info, provider })
 }
 
 async fn text(lockdown: &mut LockdownClient, key: &str) -> Result<String, Report> {
@@ -81,7 +93,7 @@ async fn text(lockdown: &mut LockdownClient, key: &str) -> Result<String, Report
 impl Device {
     pub async fn place_pairing_file(&self, bundle_id: &str) -> Result<(), Report> {
         let mut pairing = self.lockdown_pairing().await?;
-        if supports_remote_pairing(&self.version) {
+        if supports_remote_pairing(&self.info.version) {
             pairing.extend(self.remote_pairing().await?);
         }
         let mut bytes = Vec::new();
@@ -98,8 +110,8 @@ impl Device {
     }
 
     async fn lockdown_pairing(&self) -> Result<Dictionary, Report> {
-        let mut record = usbmuxd().await?.get_pair_record(&self.udid).await?;
-        record.udid = Some(self.udid.clone());
+        let mut record = usbmuxd().await?.get_pair_record(&self.info.udid).await?;
+        record.udid = Some(self.info.udid.clone());
 
         // Lets Ianvil reach the device's own services through the local VPN.
         let mut lockdown = LockdownClient::connect(&self.provider).await?;

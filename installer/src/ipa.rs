@@ -1,5 +1,6 @@
 use std::{
     fs::{self, File},
+    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -7,8 +8,6 @@ use plist::{Dictionary, Value};
 use rootcause::prelude::*;
 use tempfile::TempDir;
 use zip::ZipArchive;
-
-use crate::prompt;
 
 const FILE_NAME: &str = "Ianvil.ipa";
 
@@ -18,36 +17,57 @@ pub struct App {
     _dir: TempDir,
 }
 
-/// The command line argument, else `Ianvil.ipa` beside the program or in the current folder.
-pub fn locate(arg: Option<PathBuf>) -> Result<PathBuf, Report> {
-    if let Some(path) = arg {
-        return Ok(path);
-    }
-    let beside_exe = std::env::current_exe()
-        .ok()
-        .map(|p| p.with_file_name(FILE_NAME));
-    for path in beside_exe.into_iter().chain([PathBuf::from(FILE_NAME)]) {
-        if path.is_file() {
-            return Ok(path);
-        }
-    }
-    let answer = prompt::line("Glisse Ianvil.ipa ici puis Entrée :")?;
-    // Terminals quote dropped paths that contain spaces.
-    Ok(PathBuf::from(answer.trim_matches(['"', '\''])))
+#[derive(serde::Serialize)]
+pub struct Summary {
+    path: PathBuf,
+    name: String,
+    version: String,
+    pub bundle_id: String,
+}
+
+pub fn beside_program() -> Option<PathBuf> {
+    let path = std::env::current_exe().ok()?.with_file_name(FILE_NAME);
+    path.is_file().then_some(path)
+}
+
+/// Reads an IPA without unpacking it.
+pub fn summary(ipa: &Path) -> Result<Summary, Report> {
+    let mut archive = open(ipa)?;
+    let entry = archive
+        .file_names()
+        .filter_map(Result::ok)
+        .find(|n| n.starts_with("Payload/") && n.ends_with(".app/Info.plist") && n.matches('/').count() == 2)
+        .map(|n| n.to_string())
+        .ok_or_else(|| report!("Pas d'application dans ce fichier. Si c'est le .zip de GitHub, dézippe-le et prends Ianvil.ipa."))?;
+    let mut bytes = Vec::new();
+    archive.by_name(&entry)?.read_to_end(&mut bytes)?;
+    let info = plist::from_bytes(&bytes).context("Info.plist illisible")?;
+    describe(ipa, &info)
+}
+
+fn describe(path: &Path, info: &Dictionary) -> Result<Summary, Report> {
+    let text = |key: &str| info.get(key).and_then(Value::as_string).map(str::to_string);
+    Ok(Summary {
+        path: path.into(),
+        name: text("CFBundleDisplayName")
+            .or_else(|| text("CFBundleName"))
+            .unwrap_or_default(),
+        version: text("CFBundleShortVersionString").unwrap_or_default(),
+        bundle_id: text("CFBundleIdentifier")
+            .ok_or_else(|| report!("Identifiant d'app manquant"))?,
+    })
+}
+
+fn open(ipa: &Path) -> Result<ZipArchive<File>, Report> {
+    let file = File::open(ipa).context("Impossible d'ouvrir ce fichier")?;
+    Ok(ZipArchive::new(file).context("Ce fichier n'est pas un IPA valide")?)
 }
 
 pub fn unpack(ipa: &Path) -> Result<App, Report> {
-    let file = File::open(ipa).context(format!("Impossible d'ouvrir {}", ipa.display()))?;
+    let mut archive = open(ipa)?;
     let dir = tempfile::tempdir()?;
-    ZipArchive::new(file)
-        .context("Ce fichier n'est pas un IPA valide")?
-        .extract(dir.path())?;
+    archive.extract(dir.path())?;
     let payload = dir.path().join("Payload");
-    if !payload.is_dir() {
-        bail!(
-            "Pas de dossier Payload. Si c'est le .zip de GitHub, dézippe-le et prends Ianvil.ipa."
-        );
-    }
     let path = fs::read_dir(payload)?
         .filter_map(|entry| Some(entry.ok()?.path()))
         .find(|p| p.extension().is_some_and(|e| e == "app"))
@@ -60,12 +80,8 @@ impl App {
         Ok(plist::from_file(self.path.join("Info.plist")).context("Info.plist illisible")?)
     }
 
-    pub fn bundle_id(&self) -> Result<String, Report> {
-        let info = self.info()?;
-        let id = info.get("CFBundleIdentifier").and_then(Value::as_string);
-        Ok(id
-            .ok_or_else(|| report!("Identifiant d'app manquant"))?
-            .to_string())
+    pub fn summary(&self) -> Result<Summary, Report> {
+        describe(&self.path, &self.info()?)
     }
 
     /// Where Ianvil looks for its own certificate: `Bundle+AltStore.swift`.
@@ -81,7 +97,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
+    use std::io::Write as _;
     use zip::write::SimpleFileOptions;
 
     fn archive(dir: &Path, entry: &str) -> PathBuf {
@@ -96,9 +112,11 @@ mod tests {
     #[test]
     fn embeds_the_certificate() {
         let dir = tempfile::tempdir().unwrap();
-        let app = unpack(&archive(dir.path(), "Payload/SideStore.app/Info.plist")).unwrap();
+        let ipa = archive(dir.path(), "Payload/SideStore.app/Info.plist");
+        assert_eq!(summary(&ipa).unwrap().bundle_id, "com.Ianvil.Ianvil");
+        let app = unpack(&ipa).unwrap();
         app.embed_certificate("ABC", b"p12").unwrap();
-        assert_eq!(app.bundle_id().unwrap(), "com.Ianvil.Ianvil");
+        assert_eq!(app.summary().unwrap().bundle_id, "com.Ianvil.Ianvil");
         let info = app.info().unwrap();
         assert_eq!(
             info.get("ALTCertificateID").unwrap().as_string(),
@@ -113,6 +131,10 @@ mod tests {
     #[test]
     fn rejects_other_archives() {
         let dir = tempfile::tempdir().unwrap();
+        // A nested app is not the one to install.
+        for entry in ["Ianvil.ipa", "Payload/A.app/PlugIns/B.app/Info.plist"] {
+            assert!(summary(&archive(dir.path(), entry)).is_err(), "{entry}");
+        }
         assert!(unpack(&archive(dir.path(), "Ianvil.ipa")).is_err());
         assert!(unpack(&dir.path().join("absent.ipa")).is_err());
     }

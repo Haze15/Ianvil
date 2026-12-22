@@ -20,6 +20,13 @@ jobs:
       - uses: actions/checkout@v7
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - name: Check that the window opens
+        shell: pwsh
+        run: |
+          $app = Start-Process target/release/ianvil-installer.exe -PassThru
+          Start-Sleep 10
+          if ($app.HasExited) { throw "The installer closed with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id
       - uses: actions/upload-artifact@v7
         with:
           name: ianvil-installer-windows

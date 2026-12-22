@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Ianvil Installer</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region><img src="icon.png" alt="" width="28" height="28"><span>Ianvil</span></div>
+    <ol class="nav" id="nav">
+      <li data-screen="prepare"><i></i>Préparer</li>
+      <li data-screen="account"><i></i>Apple ID</li>
+      <li data-screen="progress"><i></i>Installer</li>
+      <li data-screen="done"><i></i>Terminer sur l'iPhone</li>
+    </ol>
+    <section class="card device" aria-live="polite">
+      <h2>iPhone</h2>
+      <p class="device__name" id="side-name">Aucun</p>
+      <p class="muted" id="side-state">Branche-le en USB</p>
+    </section>
+  </aside>
+
+  <main class="sheet">
+    <header class="titlebar" data-tauri-drag-region>
+      <button type="button" class="caption" id="minimize" aria-label="Réduire"><svg viewBox="0 0 16 16"><path d="M3.5 8h9"/></svg></button>
+      <button type="button" class="caption caption--close" id="close" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+    </header>
+
+    <section class="screen" id="prepare">
+      <div class="body">
+        <h1>Installer Ianvil</h1>
+        <p class="lead">Il faut l'app et ton iPhone, relié par câble.</p>
+        <div class="rows">
+          <div class="row">
+            <span class="tile"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span>
+            <div class="row__text"><b id="ipa-name">Ianvil.ipa</b><span class="muted" id="ipa-detail">Choisis le fichier ou dépose-le dans la fenêtre</span></div>
+            <button type="button" class="btn" id="pick">Choisir</button>
+          </div>
+          <div id="devices"></div>
+        </div>
+        <p class="error" id="ipa-error" role="alert" hidden></p>
+        <p class="error" id="device-error" role="alert" hidden></p>
+      </div>
+      <footer><button type="button" class="btn btn--primary" id="to-account" disabled>Continuer</button></footer>
+    </section>
+
+    <form class="screen" id="account" hidden>
+      <div class="body">
+        <h1>Ton Apple ID</h1>
+        <p class="lead">Apple l'exige pour signer l'app. Un compte gratuit suffit, un compte secondaire est plus prudent.</p>
+        <label>Adresse e-mail<input type="email" id="email" autocomplete="off" spellcheck="false" required></label>
+        <label>Mot de passe<input type="password" id="password" autocomplete="off" required></label>
+        <p class="note">Le mot de passe sert à cette connexion et n'est pas enregistré. Un serveur tiers simule le Mac qu'Apple attend. Il ne reçoit pas le mot de passe.</p>
+      </div>
+      <footer><button type="button" class="btn btn--ghost" id="back">Retour</button><button class="btn btn--primary">Installer</button></footer>
+    </form>
+
+    <section class="screen" id="progress" hidden>
+      <div class="hero">
+        <p class="muted" id="stage" aria-live="polite"></p>
+        <p class="percent"><span id="percent">0</span><small>%</small></p>
+        <div class="bar" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" id="bar"><div id="fill"></div></div>
+      </div>
+      <ol class="steps" id="steps">
+        <li data-step="login">Connexion à Apple</li>
+        <li data-step="certificate">Certificat de signature</li>
+        <li data-step="sign">Signature de l'app</li>
+        <li data-step="install">Copie sur l'iPhone</li>
+        <li data-step="pairing">Fichier de pairing</li>
+      </ol>
+      <footer><span class="muted">Garde l'iPhone branché et déverrouillé.</span></footer>
+    </section>
+
+    <section class="screen" id="failed" hidden>
+      <div class="body">
+        <h1>L'installation a échoué</h1>
+        <p class="lead" id="reason" role="alert"></p>
+        <pre id="details" tabindex="0"></pre>
+      </div>
+      <footer><button type="button" class="btn btn--ghost" id="copy">Copier le rapport</button><button type="button" class="btn btn--primary" id="retry">Réessayer</button></footer>
+    </section>
+
+    <section class="screen" id="done" hidden>
+      <div class="body">
+        <h1>Ianvil est sur ton iPhone</h1>
+        <p class="lead">Quatre réglages sur l'iPhone avant de l'ouvrir.</p>
+        <ol class="todo">
+          <li><b>Mode développeur</b><span>Réglages, Confidentialité et sécurité, Mode développeur. L'iPhone redémarre.</span></li>
+          <li><b>Confiance</b><span>Réglages, Général, VPN et gestion de l'appareil, puis <em id="trust"></em>.</span></li>
+          <li><b>LocalDevVPN</b><span>Installe-le depuis l'App Store et active-le.</span></li>
+          <li><b>Ianvil</b><span>Ouvre l'app et connecte le même Apple ID.</span></li>
+        </ol>
+        <p class="error" id="pairing-error" role="alert" hidden>Le fichier de pairing n'a pas pu être déposé. Relance l'installation, ou importe-le depuis Ianvil.</p>
+      </div>
+      <footer><button type="button" class="btn btn--primary" id="finish">Fermer</button></footer>
+    </section>
+  </main>
+
+  <dialog id="ask" aria-labelledby="ask-title">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p class="lead" id="ask-text"></p>
+      <p class="error" id="ask-error" role="alert" hidden></p>
+      <input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Code à 6 chiffres" placeholder="000000">
+      <div class="choices" id="choices"></div>
+      <footer><button type="button" class="btn btn--ghost" id="ask-cancel">Annuler l'installation</button></footer>
+    </form>
+  </dialog>
+</body>
+</html>
