@@ -105,7 +105,30 @@ final class TabBarController: UITabBarController
         let sourcesNavigationController = self.viewControllers![Tab.sources.rawValue] as! UINavigationController
         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
         
+        for (navigationController, color) in zip(self.viewControllers ?? [], Prism.tabs)
+        {
+            navigationController.view.tintColor = color
+        }
+        
         self.configureSidebarIfNeeded()
+        self.updateTabTint()
+    }
+    
+    override var selectedIndex: Int {
+        didSet { self.updateTabTint() }
+    }
+    
+    override func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem)
+    {
+        guard let index = tabBar.items?.firstIndex(of: item), Prism.tabs.indices.contains(index) else { return }
+        tabBar.tintColor = Prism.tabs[index]
+    }
+    
+    /// Colors the tab bar with the selected tab's accent.
+    private func updateTabTint()
+    {
+        guard let selected = self.activeNavigationController else { return }
+        self.tabBar.tintColor = selected.viewIfLoaded?.tintColor
     }
     
     override func viewWillAppear(_ animated: Bool)
@@ -117,6 +140,7 @@ final class TabBarController: UITabBarController
     override func viewDidLayoutSubviews()
     {
         super.viewDidLayoutSubviews()
+        self.updateTabTint()
         self.installSentinelIfNeeded()
         self.reassertTitleMode()
     }
@@ -811,6 +835,7 @@ extension TabBarController: UITabBarControllerDelegate
             debugLog("[TabSwitch] \(selectedTab.identifier): sidebar \(self.sidebar.isHidden ? "hidden" : "shown"), margins [\(root.view.layoutMargins.left), \(root.view.layoutMargins.right)], safe left \(root.view.safeAreaInsets.left), width \(root.view.bounds.width)")
         }
         self.syncGroupContent()
+        self.updateTabTint()
     }
     
     func tabBarController(_ tabBarController: UITabBarController, displayOrderDidChangeFor group: UITabGroup)

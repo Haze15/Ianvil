@@ -96,6 +96,8 @@ class MyAppsViewController: UICollectionViewController
         super.viewDidLoad()
         NotificationCenter.default.addObserver(self, selector: #selector(MyAppsViewController.handleDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         
+        self.collectionView.addPrismBackground(accent: Prism.amber)
+        
         // Allows us to intercept delegate callbacks.
         self.updatesDataSource.fetchedResultsController.delegate = self
         self.activeAppsDataSource.fetchedResultsController.delegate = self
@@ -130,7 +132,7 @@ class MyAppsViewController: UICollectionViewController
         self.sideloadingProgressView = UIProgressView(progressViewStyle: .default)
         #endif
         self.sideloadingProgressView.translatesAutoresizingMaskIntoConstraints = false
-        self.sideloadingProgressView.progressTintColor = .altPrimary
+        self.sideloadingProgressView.progressTintColor = Prism.amber
         self.sideloadingProgressView.progress = 0
         
         if let navigationBar = self.navigationController?.navigationBar

@@ -58,7 +58,7 @@ class InsetGroupTableViewCell: UITableViewCell
         self.selectionStyle = .none
         
         self.separatorView.translatesAutoresizingMaskIntoConstraints = false
-        self.separatorView.backgroundColor = UIColor.white.withAlphaComponent(0.25)
+        self.separatorView.backgroundColor = UIColor.white.withAlphaComponent(0.08)
         self.addSubview(self.separatorView)
         
         self.insetView.layer.masksToBounds = true
@@ -68,7 +68,7 @@ class InsetGroupTableViewCell: UITableViewCell
         if let bgColor = self.backgroundColor, bgColor != .clear {
             self.insetView.backgroundColor = bgColor
         } else {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.25)
+            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.08)
         }
         self.backgroundColor = nil
         
@@ -150,11 +150,11 @@ private extension InsetGroupTableViewCell
         
         if self.isSelectable && (self.isHighlighted || self.isSelected)
         {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.55)
+            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.22)
         }
         else
         {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.25)
+            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.08)
         }
     }
 }

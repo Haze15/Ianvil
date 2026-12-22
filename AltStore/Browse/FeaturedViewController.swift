@@ -87,7 +87,7 @@ class FeaturedViewController: UICollectionViewController
         self.collectionView.register(IconButtonCollectionReusableView.self, forSupplementaryViewOfKind: ElementKind.sourceHeader.rawValue, withReuseIdentifier: ElementKind.sourceHeader.rawValue)
         self.collectionView.register(ButtonCollectionReusableView.self, forSupplementaryViewOfKind: ElementKind.button.rawValue, withReuseIdentifier: ElementKind.button.rawValue)
         
-        self.collectionView.backgroundColor = .altBackground
+        self.collectionView.addPrismBackground(accent: Prism.violet)
         self.collectionView.directionalLayoutMargins.leading = 20
         self.collectionView.directionalLayoutMargins.trailing = 20
         
@@ -166,7 +166,7 @@ class FeaturedViewController: UICollectionViewController
     {
         super.viewDidAppear(animated)
         
-        self.navigationController?.navigationBar.tintColor = .altPrimary
+        self.navigationController?.navigationBar.tintColor = Prism.violet
     }
 }
 

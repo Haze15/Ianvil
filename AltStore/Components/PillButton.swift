@@ -157,6 +157,7 @@ class PillButton: UIButton
     private var storyboardFontSize: CGFloat?
     
     private let progressView = UIProgressView(progressViewStyle: .default)
+    private let gradientView = PrismGradientView()
     
     private lazy var displayLink: CADisplayLink = {
         let displayLink = CADisplayLink(target: self, selector: #selector(PillButton.updateCountdown))
@@ -205,6 +206,9 @@ class PillButton: UIButton
         self.activityIndicatorView.style = .medium
         self.activityIndicatorView.color = .white
         self.activityIndicatorView.isUserInteractionEnabled = false
+        
+        self.gradientView.frame = self.bounds
+        self.insertSubview(self.gradientView, at: 0)
         
         self.progressView.progress = 0
         self.progressView.trackImage = UIImage()
@@ -323,6 +327,9 @@ private extension PillButton
 {
     func update()
     {
+        self.gradientView.isHidden = (self.progress != nil || self.isIndicatingActivity)
+        self.gradientView.colors = [self.tintColor, self.tintColor.prismNeighbour]
+        
         if self.progress == nil && !self.isIndicatingActivity
         {
             self.setTitleColor(.white, for: .normal)

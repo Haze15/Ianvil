@@ -1096,12 +1096,12 @@ struct ServiceDetailView: View {
     private var copiedBanner: some View {
         Text("Copied to Clipboard")
             .font(.subheadline.weight(.medium))
-            .foregroundColor(.white)
+            .foregroundColor(.black)
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .background(
                 Capsule()
-                    .fill(Color.accentColor)
+                    .fill(Prism.gradient)
             )
             .padding(.bottom, 16)
     }

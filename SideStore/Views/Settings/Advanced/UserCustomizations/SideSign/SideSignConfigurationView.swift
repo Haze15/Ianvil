@@ -11,8 +11,8 @@ import UniformTypeIdentifiers
 import SideSign
 
 private extension Color {
-    static let settingsRowBackground = Color.white.opacity(0.15)
-    static let settingsDivider = Color.white.opacity(0.15)
+    static let settingsRowBackground = Color.white.opacity(0.08)
+    static let settingsDivider = Color.white.opacity(0.1)
 }
 
 @MainActor
@@ -317,7 +317,7 @@ struct SideSignConfigurationView: View {
                             Spacer()
                         }
                         .frame(height: 50)
-                        .background(Color.accentColor)
+                        .background(Prism.gradient)
                         .cornerRadius(14)
                     }
                 } else {
@@ -347,7 +347,7 @@ struct SideSignConfigurationView: View {
                                     Spacer()
                                 }
                                 .frame(height: 48)
-                                .background(Color.accentColor)
+                                .background(Prism.gradient)
                                 .cornerRadius(12)
                             }
                             .disabled(viewModel.rawEditableJSON.isEmpty)
@@ -449,7 +449,7 @@ struct SideSignConfigurationView: View {
             .padding(.top, 16)
             .padding(.bottom, 32)
         }
-        .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
+        .background(PrismBackground().ignoresSafeArea())
         .navigationTitle("SideSign Config")
         #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)

@@ -44,8 +44,13 @@ final class AuthenticationViewController: UIViewController
             }
         }
         
+        self.view.addPrismBackground()
+        
+        let gradientView = PrismGradientView(frame: self.signInButton.bounds)
+        self.signInButton.insertSubview(gradientView, at: 0)
+        self.signInButton.setTitleColor(.black, for: .normal)
         self.signInButton.activityIndicatorView.style = .medium
-        self.signInButton.activityIndicatorView.color = .white
+        self.signInButton.activityIndicatorView.color = .black
         
         for view in [self.appleIDBackgroundView!, self.passwordBackgroundView!, self.signInButton!]
         {
@@ -186,9 +191,6 @@ private extension AuthenticationViewController
                     let error = error.withLocalizedTitle(NSLocalizedString("Failed to Sign In", comment: ""))
                     let toastView = ToastView(error: error)
                     toastView.show(in: self)
-                    toastView.backgroundColor = .white
-                    toastView.textLabel.textColor = .altPrimary
-                    toastView.detailTextLabel.textColor = .altPrimary
                     self.toastView = toastView
                     
                     self.signInButton.isIndicatingActivity = false

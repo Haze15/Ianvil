@@ -78,7 +78,7 @@ class AddSourceViewController: UICollectionViewController
         super.viewDidLoad()
                 
         self.navigationController?.isModalInPresentation = true
-        self.navigationController?.view.tintColor = .altPrimary
+        self.navigationController?.view.tintColor = Prism.green
         
         let layout = self.makeLayout()
         self.collectionView.collectionViewLayout = layout
@@ -90,7 +90,7 @@ class AddSourceViewController: UICollectionViewController
         self.collectionView.register(UICollectionViewListCell.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionFooter, withReuseIdentifier: UICollectionView.elementKindSectionFooter)
         self.collectionView.register(PlaceholderCollectionReusableView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionFooter, withReuseIdentifier: ReuseID.placeholderFooter.rawValue)
         
-        self.collectionView.backgroundColor = .altBackground
+        self.collectionView.addPrismBackground(accent: Prism.green)
         self.collectionView.keyboardDismissMode = .onDrag
         
         self.collectionView.dataSource = self.dataSource
@@ -563,7 +563,7 @@ private extension AddSourceViewController
         cell.layoutMargins.top = 5
         cell.layoutMargins.bottom = 5
         cell.applyHorizontalMargins(from: self.view)
-        cell.contentView.backgroundColor = .altBackground
+        cell.contentView.backgroundColor = .clear
         
         cell.bannerView.configure(for: source)
         cell.bannerView.subtitleLabel.numberOfLines = 2

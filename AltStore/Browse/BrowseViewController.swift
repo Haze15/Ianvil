@@ -76,7 +76,7 @@ class BrowseViewController: UICollectionViewController
     {
         super.viewDidLoad()
         
-        self.collectionView.backgroundColor = .altBackground
+        self.collectionView.addPrismBackground(accent: Prism.violet)
         self.collectionView.alwaysBounceVertical = true
         
         self.dataSource.searchableKeyPaths = [#keyPath(StoreApp.name),

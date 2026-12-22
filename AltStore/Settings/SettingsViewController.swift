@@ -317,6 +317,8 @@ final class SettingsViewController: UITableViewController
             navigationController?.navigationBar.scrollEdgeAppearance = appearance       // required for iOS 26, maybe enforce it in storyboard?
         }
         #endif 
+        self.tableView.addPrismBackground(accent: Prism.rose)
+        
         let nib = UINib(nibName: "SettingsHeaderFooterView", bundle: nil)
         self.prototypeHeaderFooterView = nib.instantiate(withOwner: nil, options: nil)[0] as? SettingsHeaderFooterView
         
@@ -346,7 +348,7 @@ final class SettingsViewController: UITableViewController
         #if !os(tvOS)
         if let appearance = self.tabBarController?.tabBar.standardAppearance
         {
-            appearance.stackedLayoutAppearance.normal.badgeBackgroundColor = .altPrimary
+            appearance.stackedLayoutAppearance.normal.badgeBackgroundColor = Prism.rose
             self.navigationController?.tabBarItem.scrollEdgeAppearance = appearance
         }
         #endif
@@ -583,6 +585,7 @@ private extension SettingsViewController
     private func prepare(_ settingsHeaderFooterView: SettingsHeaderFooterView, for section: Section, isHeader: Bool)
     {
         settingsHeaderFooterView.primaryLabel.isHidden = !isHeader
+        settingsHeaderFooterView.primaryLabel.textColor = Prism.color(section.rawValue)
         settingsHeaderFooterView.secondaryLabel.isHidden = isHeader
         settingsHeaderFooterView.button.isHidden = true
         
@@ -1065,6 +1068,8 @@ extension SettingsViewController
 
     override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath)
     {
+        cell.tintColor = Prism.color(indexPath.section)
+        
         if Section.allCases[indexPath.section] == .account {
             if indexPath.row == 2, let insetCell = cell as? InsetGroupTableViewCell {
                 insetCell.style = (self.accountStatus == .completed) ? .bottom : .middle

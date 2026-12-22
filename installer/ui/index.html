@@ -31,12 +31,13 @@
     <section class="screen" id="prepare">
       <div class="body">
         <h1>Installer Ianvil</h1>
-        <p class="lead">Il faut l'app et ton iPhone, relié par câble.</p>
+        <p class="lead">La dernière version vient de GitHub. Relie juste ton iPhone par câble.</p>
         <div class="rows">
           <div class="row">
             <span class="tile"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span>
-            <div class="row__text"><b id="ipa-name">Ianvil.ipa</b><span class="muted" id="ipa-detail">Choisis le fichier ou dépose-le dans la fenêtre</span></div>
-            <button type="button" class="btn" id="pick">Choisir</button>
+            <div class="row__text"><b id="ipa-name">Ianvil.ipa</b><span class="muted" id="ipa-detail"></span><div class="bar bar--thin" id="download" role="progressbar" aria-label="Téléchargement" aria-valuemin="0" aria-valuemax="100"><div></div></div></div>
+            <button type="button" class="btn btn--ghost" id="reload" hidden>Télécharger</button>
+            <button type="button" class="btn" id="pick">Autre fichier</button>
           </div>
           <div id="devices"></div>
         </div>

@@ -9,8 +9,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 private extension Color {
-    static let settingsRowBackground = Color.white.opacity(0.15)
-    static let settingsDivider = Color.white.opacity(0.15)
+    static let settingsRowBackground = Color.white.opacity(0.08)
+    static let settingsDivider = Color.white.opacity(0.1)
 }
 
 @MainActor
@@ -447,7 +447,7 @@ struct AnisetteDataView: View {
                             Spacer()
                         }
                         .frame(height: 50)
-                        .background(Color.accentColor)
+                        .background(Prism.gradient)
                         .cornerRadius(14)
                     }
                     .disabled(viewModel.clientInfo.isEmpty || viewModel.userAgent.isEmpty)
@@ -478,7 +478,7 @@ struct AnisetteDataView: View {
                                     Spacer()
                                 }
                                 .frame(height: 48)
-                                .background(Color.accentColor)
+                                .background(Prism.gradient)
                                 .cornerRadius(12)
                             }
                             .disabled(viewModel.rawEditableJSON.isEmpty)
@@ -673,7 +673,7 @@ struct AnisetteDataView: View {
             .padding(.top, 16)
             .padding(.bottom, 32)
         }
-        .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
+        .background(PrismBackground().ignoresSafeArea())
         .navigationTitle("Client Config")
         #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)

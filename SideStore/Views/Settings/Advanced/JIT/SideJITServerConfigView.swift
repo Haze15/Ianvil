@@ -366,7 +366,7 @@ struct SideJITServerConfigView: View {
             .foregroundColor(.black)
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            .background(Capsule().fill(Color.accentColor))
+            .background(Capsule().fill(Prism.gradient))
             .padding(.bottom, 16)
     }
     

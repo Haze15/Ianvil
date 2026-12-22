@@ -2133,11 +2133,12 @@ dependencies = [
 
 [[package]]
 name = "ianvil-installer"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "idevice",
  "isideload",
  "plist",
+ "reqwest",
  "rootcause",
  "rustls",
  "serde",

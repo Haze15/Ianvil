@@ -4,12 +4,13 @@ mod account;
 mod device;
 mod install;
 mod ipa;
+mod release;
 mod ui;
 
 use std::path::PathBuf;
 
 use rootcause::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 
 use ui::Ui;
@@ -28,6 +29,17 @@ impl From<Report> for Failure {
             details: report.to_string(),
         }
     }
+}
+
+/// Gets the latest IPA from the GitHub repository.
+#[tauri::command]
+async fn download_ipa(app: AppHandle) -> Result<ipa::Summary, Failure> {
+    let dir = std::env::temp_dir().join("ianvil-installer");
+    let path = release::download(release::IPA_URL, &dir, |percent| {
+        let _ = app.emit("download", percent);
+    })
+    .await?;
+    Ok(ipa::summary(&path)?)
 }
 
 #[tauri::command]
@@ -116,6 +128,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            download_ipa,
             find_ipa,
             open_ipa,
             pick_ipa,

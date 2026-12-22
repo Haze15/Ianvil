@@ -18,7 +18,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             #if !os(tvOS)
-                Color(.systemBackground).ignoresSafeArea()
+                PrismBackground().ignoresSafeArea()
             #else
                 Color.black.ignoresSafeArea()
             #endif
@@ -66,7 +66,7 @@ struct OnboardingView: View {
             HStack(spacing: 6) {
                 ForEach(0 ..< totalSteps, id: \.self) { index in
                     Circle()
-                        .fill(index == currentStep ? Color.accentColor : Color.primary.opacity(0.18))
+                        .fill(index == currentStep ? Color(uiColor: Prism.color(index)) : Color.primary.opacity(0.18))
                         .frame(width: 6, height: 6)
                 }
             }
@@ -98,21 +98,12 @@ struct OnboardingView: View {
 
 private struct WelcomeStep: View {
     let onNext: () -> Void
-    @State private var isBreathing = false
 
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
 
-            Image(uiImage: UIImage(named: "AppIcon") ?? UIImage(named: "AppIcon60x60") ?? UIImage(systemName: "app.fill")!)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 96, height: 96)
-                .cornerRadius(22)
-                .shadow(color: Color.black.opacity(0.15), radius: 8, x: 0, y: 4)
-                .scaleEffect(isBreathing ? 1.05 : 1.0)
-                .animation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true), value: isBreathing)
-                .onAppear { isBreathing = true }
+            PrismLogo(size: 96)
 
             VStack(spacing: 8) {
                 Text(NSLocalizedString("Welcome to Ianvil", comment: ""))
@@ -129,14 +120,14 @@ private struct WelcomeStep: View {
             VStack(alignment: .leading, spacing: 18) {
                 featureRow(
                     icon: "arrow.triangle.2.circlepath",
-                    color: .blue,
+                    color: Color(uiColor: Prism.blue),
                     title: NSLocalizedString("On-Device Sideloading", comment: ""),
                     description: NSLocalizedString("Install and refresh apps using an on-device local loopback VPN tunnel.", comment: "")
                 )
 
                 featureRow(
                     icon: "doc.badge.gearshape",
-                    color: .orange,
+                    color: Color(uiColor: Prism.amber),
                     title: NSLocalizedString("Device Pairing", comment: ""),
                     description: String(
                         format: NSLocalizedString("A one-time pairing file connects Ianvil to %@ device services.", comment: ""),
@@ -146,7 +137,7 @@ private struct WelcomeStep: View {
 
                 featureRow(
                     icon: "person.crop.circle.badge.checkmark",
-                    color: .green,
+                    color: Color(uiColor: Prism.green),
                     title: NSLocalizedString("Personal Signing", comment: ""),
                     description: NSLocalizedString("Use your own Apple ID to sign apps with standard development certificates.", comment: "")
                 )
@@ -163,7 +154,7 @@ private struct WelcomeStep: View {
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Color.accentColor)
+                    .background(Prism.gradient)
                     .cornerRadius(14)
             }
             .frame(maxWidth: 420)
@@ -279,7 +270,7 @@ private struct PairingFileStep: View {
                         .foregroundColor(hasPairingFile ? .black : .white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(hasPairingFile ? Color.accentColor : Color.gray.opacity(0.4))
+                        .background(Prism.fill(hasPairingFile))
                         .cornerRadius(14)
                 }
                 .disabled(!hasPairingFile)
@@ -445,7 +436,7 @@ private struct LocalDevVPNStep: View {
                         .foregroundColor(isConnected ? .black : .white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(isConnected ? Color.accentColor : Color.gray.opacity(0.4))
+                        .background(Prism.fill(isConnected))
                         .cornerRadius(14)
                 }
                 .disabled(!isConnected)
@@ -595,7 +586,7 @@ private struct AppleIDStep: View {
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Color.accentColor)
+                    .background(Prism.gradient)
                     .cornerRadius(12)
                 }
                 .disabled(isSigningIn)
@@ -620,7 +611,7 @@ private struct AppleIDStep: View {
                         .foregroundColor(isAuthenticated ? .black : .white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(isAuthenticated ? Color.accentColor : Color.gray.opacity(0.4))
+                        .background(Prism.fill(isAuthenticated))
                         .cornerRadius(14)
                 }
                 .disabled(!isAuthenticated && !isSigningIn)
@@ -704,7 +695,7 @@ private struct CompleteStep: View {
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Color.accentColor)
+                    .background(Prism.gradient)
                     .cornerRadius(14)
             }
             .frame(maxWidth: 420)

@@ -87,7 +87,9 @@ class ToastView: UIControl
         self.textLabel.text = text
         self.detailTextLabel.text = detailedText
 
-        self.backgroundColor = .altPrimary
+        self.backgroundColor = UIColor(red: 0.08, green: 0.08, blue: 0.11, alpha: 0.96)
+        self.layer.borderColor = UIColor.white.withAlphaComponent(0.14).cgColor
+        self.layer.borderWidth = 1
         self.textLabel.textColor = .white
         self.detailTextLabel.textColor = .white
 
@@ -150,6 +152,16 @@ class ToastView: UIControl
             dimmingView.bottomAnchor.constraint(equalTo: self.bottomAnchor),
             dimmingView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
             dimmingView.trailingAnchor.constraint(equalTo: self.trailingAnchor)
+        ])
+
+        let spectrumBar = PrismGradientView()
+        spectrumBar.translatesAutoresizingMaskIntoConstraints = false
+        self.addSubview(spectrumBar)
+        NSLayoutConstraint.activate([
+            spectrumBar.topAnchor.constraint(equalTo: self.topAnchor),
+            spectrumBar.leadingAnchor.constraint(equalTo: self.leadingAnchor),
+            spectrumBar.trailingAnchor.constraint(equalTo: self.trailingAnchor),
+            spectrumBar.heightAnchor.constraint(equalToConstant: 3)
         ])
 
         let detailTextLabelFontDescriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .subheadline)

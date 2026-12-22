@@ -22,6 +22,7 @@ let pairing = false;
 
 function show(name) {
   screen = name;
+  document.body.dataset.screen = name;
   for (const el of document.querySelectorAll(".screen")) el.hidden = el.id !== name;
   const at = SCREENS.indexOf(name === "failed" ? "progress" : name);
   document.querySelectorAll("#nav li").forEach((li, i) => {
@@ -54,16 +55,44 @@ function fail(failure) {
 
 const selected = () => devices.find((d) => d.udid === udid);
 
-function setIpa(found) {
+function setIpa(found, origin) {
   if (!found) return;
   ipa = found;
   $("ipa-name").textContent = `${ipa.name} ${ipa.version}`;
-  $("ipa-detail").textContent = ipa.path;
+  $("ipa-detail").textContent = origin ?? ipa.path;
   $("ipa-detail").title = ipa.path;
-  $("pick").textContent = "Changer";
+  $("download").hidden = true;
+  $("reload").hidden = Boolean(origin);
   $("pick").closest(".row").classList.add("ready");
   showError("ipa-error");
   renderReady();
+}
+
+function setDownload(percent) {
+  $("download").firstElementChild.style.width = `${percent}%`;
+  $("download").setAttribute("aria-valuenow", percent);
+}
+
+/* Latest version from the repository. A file the user picks meanwhile wins. */
+async function downloadIpa() {
+  const before = ipa;
+  $("reload").hidden = true;
+  $("download").hidden = false;
+  $("ipa-detail").textContent = "Téléchargement depuis GitHub…";
+  setDownload(0);
+  showError("ipa-error");
+  try {
+    const found = await invoke("download_ipa");
+    if (ipa === before) setIpa(found, "Dernière version, téléchargée depuis GitHub");
+  } catch (e) {
+    if (ipa !== before) return;
+    const local = ipa ?? await invoke("find_ipa");
+    $("download").hidden = true;
+    $("reload").hidden = false;
+    $("ipa-detail").textContent = "Réessaie, ou choisis un fichier";
+    setIpa(local);
+    showError("ipa-error", e.reason);
+  }
 }
 
 async function chooseIpa(command, args) {
@@ -247,6 +276,7 @@ function ask(question) {
 $("minimize").onclick = () => currentWindow.minimize();
 $("close").onclick = $("finish").onclick = () => currentWindow.close();
 $("pick").onclick = () => chooseIpa("pick_ipa");
+$("reload").onclick = downloadIpa;
 $("to-account").onclick = () => { show("account"); $("email").focus(); };
 $("pair").onclick = () => pairWith("pair", "Pairing en place. Ferme complètement Ianvil sur l'iPhone, puis rouvre-le.");
 $("export").onclick = () => pairWith("export_pairing", "Fichier enregistré. Il donne accès à ton iPhone : ne le partage pas.");
@@ -268,6 +298,7 @@ $("code").oninput = () => {
   if ($("code").value.length === 6) reply($("code").value);
 };
 
+listen("download", ({ payload }) => setDownload(payload));
 listen("step", ({ payload: [step, percent] }) => setStep(step, percent));
 listen("ask", ({ payload }) => ask(payload));
 listen("tauri://drag-enter", () => document.body.classList.toggle("dropping", screen === "prepare"));
@@ -278,6 +309,6 @@ listen("tauri://drag-drop", ({ payload }) => {
 });
 
 show("prepare");
-invoke("find_ipa").then(setIpa);
+downloadIpa();
 renderDevices();
 pollDevices();

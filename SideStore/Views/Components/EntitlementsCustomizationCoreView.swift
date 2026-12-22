@@ -194,8 +194,8 @@ public struct EntitlementsCustomizationCoreView: View {
                     .font(.system(size: 16, weight: .bold))
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
-                    .background(Color.accentColor)
-                    .foregroundColor(.white)
+                    .background(Prism.gradient)
+                    .foregroundColor(.black)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
@@ -615,7 +615,7 @@ public struct EntitlementsCustomizationCoreView: View {
                 .foregroundColor(.black)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Color.accentColor)
+                .background(Prism.gradient)
                 .clipShape(Capsule())
             }
             .buttonStyle(BorderlessButtonStyle())

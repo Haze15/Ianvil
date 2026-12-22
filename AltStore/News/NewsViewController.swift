@@ -84,7 +84,7 @@ class NewsViewController: UICollectionViewController
         super.viewDidLoad()
         NotificationCenter.default.addObserver(self, selector: #selector(NewsViewController.handleDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         
-        self.collectionView.backgroundColor = .altBackground
+        self.collectionView.addPrismBackground(accent: Prism.blue)
         
         self.prototypeCell = NewsCollectionViewCell.instantiate(with: NewsCollectionViewCell.nib)
         self.prototypeCell.contentView.translatesAutoresizingMaskIntoConstraints = false

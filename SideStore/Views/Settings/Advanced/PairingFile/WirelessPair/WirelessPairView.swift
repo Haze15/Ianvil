@@ -129,7 +129,7 @@ struct WirelessPairView: View {
                     .foregroundColor(viewModel.isAdvertising ? .white : .black)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                    .background(viewModel.isAdvertising ? Color.red : Color.accentColor)
+                    .background(viewModel.isAdvertising ? AnyShapeStyle(Color.red) : AnyShapeStyle(Prism.gradient))
                     .clipShape(Capsule())
                     .shadow(color: (viewModel.isAdvertising ? Color.red : Color.accentColor).opacity(0.3), radius: 10, y: 5)
                 }

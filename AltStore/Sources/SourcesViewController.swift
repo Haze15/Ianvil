@@ -60,7 +60,7 @@ final class SourcesViewController: UICollectionViewController
         let layout = self.makeLayout()
         self.collectionView.collectionViewLayout = layout
         
-        self.navigationController?.view.tintColor = .altPrimary
+        self.navigationController?.view.tintColor = Prism.green
         
         self.collectionView.register(AppBannerCollectionViewCell.self, forCellWithReuseIdentifier: CellContentGenericCellIdentifier)
         
@@ -70,7 +70,7 @@ final class SourcesViewController: UICollectionViewController
         self.collectionView.allowsSelectionDuringEditing = false
         
         let backgroundView = UIView(frame: .zero)
-        backgroundView.backgroundColor = .altBackground
+        self.collectionView.addPrismBackground(accent: Prism.green)
         self.collectionView.backgroundView = backgroundView
         
         self.placeholderView = PlaceholderView(frame: .zero)

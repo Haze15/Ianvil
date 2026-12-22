@@ -19,12 +19,11 @@ final class SplashViewModel: ObservableObject {
 
 struct SplashView: View {
     @ObservedObject var viewModel: SplashViewModel
-    @State private var isBreathing = false
 
     var body: some View {
         ZStack {
             #if !os(tvOS)
-                Color(.systemBackground)
+                PrismBackground()
                     .ignoresSafeArea()
             #else
                 Color.black
@@ -34,20 +33,7 @@ struct SplashView: View {
             VStack(spacing: 16) {
                 Spacer()
 
-                Image(uiImage: UIImage(named: "AppIcon") ?? UIImage(named: "AppIcon60x60") ?? UIImage(systemName: "app.fill")!)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 104, height: 104)
-                    .cornerRadius(24)
-                    .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
-                    .scaleEffect(isBreathing ? 1.05 : 1.0)
-                    .animation(
-                        .easeInOut(duration: 1.8).repeatForever(autoreverses: true),
-                        value: isBreathing
-                    )
-                    .onAppear {
-                        isBreathing = true
-                    }
+                PrismLogo(size: 104)
 
                 Text(Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String ?? "Ianvil")
                     .font(.system(size: 24, weight: .bold))
