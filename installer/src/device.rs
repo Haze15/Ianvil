@@ -4,6 +4,7 @@ use idevice::{
     IdeviceService,
     afc::opcode::AfcFopenMode,
     house_arrest::HouseArrestClient,
+    installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
     provider::UsbmuxdProvider,
     remote_pairing::{RemotePairingLockdownService, RpPairingFile},
@@ -91,14 +92,33 @@ async fn text(lockdown: &mut LockdownClient, key: &str) -> Result<String, Report
 }
 
 impl Device {
-    pub async fn place_pairing_file(&self, bundle_id: &str) -> Result<(), Report> {
+    /// The ID Ianvil got when it was signed.
+    pub async fn installed_ianvil(&self) -> Result<String, Report> {
+        let apps = InstallationProxyClient::connect(&self.provider)
+            .await?
+            .get_apps(Some("User"), None)
+            .await?;
+        apps.into_keys()
+            .find(|id| is_ianvil(id))
+            .ok_or_else(|| report!("Ianvil n'est pas installé sur cet iPhone"))
+    }
+
+    pub async fn pairing_file(&self) -> Result<Vec<u8>, Report> {
         let mut pairing = self.lockdown_pairing().await?;
         if supports_remote_pairing(&self.info.version) {
-            pairing.extend(self.remote_pairing().await?);
+            let remote = self
+                .remote_pairing()
+                .await
+                .context("L'iPhone a refusé le pairing : déverrouille-le et réessaie")?;
+            pairing.extend(remote);
         }
         let mut bytes = Vec::new();
         Value::Dictionary(pairing).to_writer_xml(&mut bytes)?;
+        Ok(bytes)
+    }
 
+    pub async fn place_pairing_file(&self, bundle_id: &str) -> Result<(), Report> {
+        let bytes = self.pairing_file().await?;
         let mut documents = HouseArrestClient::connect(&self.provider)
             .await?
             .vend_documents(bundle_id)
@@ -144,6 +164,14 @@ fn dictionary(xml: &[u8]) -> Result<Dictionary, Report> {
         .ok_or_else(|| report!("Fichier de pairing invalide"))
 }
 
+fn is_ianvil(bundle_id: &str) -> bool {
+    let id = "com.Ianvil.Ianvil";
+    // Signing appends the team ID.
+    bundle_id
+        .strip_prefix(id)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
 /// Remote pairing files exist from iOS 17.4 on.
 fn supports_remote_pairing(version: &str) -> bool {
     let mut parts = version.split('.').map(|p| p.parse::<u32>().unwrap_or(0));
@@ -152,7 +180,15 @@ fn supports_remote_pairing(version: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::supports_remote_pairing;
+    use super::{is_ianvil, supports_remote_pairing};
+
+    #[test]
+    fn finds_ianvil_whatever_the_team() {
+        assert!(is_ianvil("com.Ianvil.Ianvil"));
+        assert!(is_ianvil("com.Ianvil.Ianvil.ABCDE12345"));
+        assert!(!is_ianvil("com.Ianvil.IanvilOther"));
+        assert!(!is_ianvil("com.SideStore.SideStore.ABCDE12345"));
+    }
 
     #[test]
     fn remote_pairing_starts_at_17_4() {

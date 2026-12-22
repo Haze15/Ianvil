@@ -69,6 +69,32 @@ async fn install(
     Ok(install::run(&ui, &ipa, &udid, &email, &password).await?)
 }
 
+/// Puts a new pairing file in the Ianvil already on the device.
+#[tauri::command]
+async fn pair(udid: String) -> Result<(), Failure> {
+    let device = device::open(&udid).await?;
+    let ianvil = device.installed_ianvil().await?;
+    Ok(device.place_pairing_file(&ianvil).await?)
+}
+
+/// Returns false when the user closes the save dialog.
+#[tauri::command]
+async fn export_pairing(app: AppHandle, udid: String) -> Result<bool, Failure> {
+    let bytes = device::open(&udid).await?.pairing_file().await?;
+    let file = app
+        .dialog()
+        .file()
+        .set_file_name("ALTPairingFile.mobiledevicepairing")
+        .blocking_save_file();
+    let Some(path) = file.and_then(|f| f.into_path().ok()) else {
+        return Ok(false);
+    };
+    std::fs::write(path, bytes)
+        .context("Impossible d'enregistrer le fichier")
+        .map_err(|e| Failure::from(e.into_dynamic()))?;
+    Ok(true)
+}
+
 /// The user's reply to the question sent by `Ui::ask`; `None` cancels.
 #[tauri::command]
 fn answer(ui: State<'_, Ui>, value: Option<String>) {
@@ -90,7 +116,14 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            find_ipa, open_ipa, pick_ipa, devices, install, answer
+            find_ipa,
+            open_ipa,
+            pick_ipa,
+            devices,
+            install,
+            pair,
+            export_pairing,
+            answer
         ])
         .run(tauri::generate_context!())
         .expect("the window could not be opened");
