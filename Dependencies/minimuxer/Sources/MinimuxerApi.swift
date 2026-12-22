@@ -116,6 +116,7 @@ public protocol MinimuxerAPI: AnyObject {
     func removeApp(bundleId: String) async throws
     func wipeContainer(identifier: String) async throws
     func debugApp(appId: String) async throws
+    func runDebugSession(appId: String, body: @escaping @Sendable (any AppDebugSession) throws -> Void) async throws
     func attachDebugger(pid: UInt32) async throws
     func installProvisioningProfile(profile: Data) async throws
     func removeProvisioningProfile(id: String) async throws

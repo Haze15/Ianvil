@@ -10,6 +10,7 @@ struct HomeActions {
     var installIPA: () -> Void = {}
     var refreshAll: () -> Void = {}
     var addSource: () -> Void = {}
+    var enableJIT: (InstalledApp) -> Void = { _ in }
     var showApps: () -> Void = {}
     var signIn: () -> Void = {}
     var openNews: (NewsItem) -> Void = { _ in }
@@ -131,7 +132,22 @@ struct HomeView: View {
             QuickAction(title: "Install IPA", symbol: "square.and.arrow.down.fill", color: Prism.blue, action: self.actions.installIPA)
             QuickAction(title: "Refresh all", symbol: "arrow.triangle.2.circlepath", color: Prism.amber, action: self.actions.refreshAll)
             QuickAction(title: "Add source", symbol: "plus.square.on.square", color: Prism.green, action: self.actions.addSource)
+            Menu {
+                Section("Enable JIT") {
+                    if self.jitApps.isEmpty { Text("Install an app first") }
+                    ForEach(self.jitApps, id: \.objectID) { app in
+                        SwiftUI.Button(app.name) { self.actions.enableJIT(app) }
+                    }
+                }
+            } label: {
+                QuickActionLabel(title: "JIT", symbol: "bolt.fill", color: Prism.violet)
+            }
+            .accessibilityLabel("Enable JIT")
         }
+    }
+
+    private var jitApps: [InstalledApp] {
+        self.apps.filter { $0.bundleIdentifier != StoreApp.altstoreAppID }
     }
 
     // MARK: Apps
@@ -195,25 +211,36 @@ private struct QuickAction: View {
             self.taps += 1
             self.action()
         } label: {
-            VStack(spacing: 10) {
-                Image(systemName: self.symbol)
-                    .font(.title2.weight(.semibold))
-                    .foregroundColor(Color(uiColor: self.color))
-                    .bounce(on: self.taps)
-                    .frame(height: 30)
-                Text(self.title)
-                    .font(.footnote.weight(.medium))
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 18)
-            .padding(.horizontal, 6)
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .ianvilGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: true)
+            QuickActionLabel(title: self.title, symbol: self.symbol, color: self.color, taps: self.taps)
         }
         .buttonStyle(PressStyle())
+    }
+}
+
+private struct QuickActionLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let color: UIColor
+    var taps = 0
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: self.symbol)
+                .font(.title2.weight(.semibold))
+                .foregroundColor(Color(uiColor: self.color))
+                .bounce(on: self.taps)
+                .frame(height: 30)
+            Text(self.title)
+                .font(.footnote.weight(.medium))
+                .foregroundColor(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18)
+        .padding(.horizontal, 6)
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .ianvilGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: true)
     }
 }
 

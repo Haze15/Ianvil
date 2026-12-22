@@ -1968,19 +1968,6 @@ private extension MyAppsViewController
             self.resign(installedApp, alternateIconMode: .remove)
         }
     }
-    
-    func enableJIT(for installedApp: InstalledApp) {
-        AppManager.shared.enableJIT(for: installedApp) { result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success:
-                    break
-                case .failure(let error):
-                    ToastView(error: error, opensLog: true).show(in: self) // AppManager already logged it.
-                }
-            }
-        }
-    }
 }
 
 private extension MyAppsViewController
@@ -2331,6 +2318,7 @@ extension MyAppsViewController
         let jitAction = UIAction(title: NSLocalizedString("Enable JIT", comment: ""), image: UIImage(systemName: "bolt")) { (action) in
             self.enableJIT(for: installedApp)
         }
+        let jitScriptMenu = JITScript.menu(for: installedApp.bundleIdentifier, appName: installedApp.name)
         
         let backupAction = UIAction(title: NSLocalizedString("Create Backup", comment: ""), image: UIImage(systemName: "doc.on.doc")) { (action) in
             self.backup(installedApp)
@@ -2486,6 +2474,10 @@ extension MyAppsViewController
             if installedApp.isActive
             {
                 actions.append(jitAction)
+                if ProcessInfo.processInfo.needsJITScript
+                {
+                    actions.append(jitScriptMenu)
+                }
             }
             
             actions.append(changeIconMenu)
@@ -2537,6 +2529,7 @@ extension MyAppsViewController
             profileMenu,
             activateAction,
             jitAction,
+            jitScriptMenu,
             changeIconMenu,
             backupMenu,
             infoAction,

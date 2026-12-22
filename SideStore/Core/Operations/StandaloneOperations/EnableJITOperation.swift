@@ -10,6 +10,7 @@
 import Combine
 import UniformTypeIdentifiers
 import CoreData
+import MinimuxerCommon
 
 enum SideJITServerErrorType: Error {
     case invalidURL
@@ -48,8 +49,8 @@ final class EnableJITOperation: BaseStandaloneOperation<StandaloneOperationConte
         // Read the app on the context that owns it: it usually comes from the view context.
         let appContext = installedApp.managedObjectContext ?? self.context.dbBackgroundContext
 
-        let (targetBundleId, appName) = await appContext.perform {
-            (installedApp.resignedBundleIdentifier, installedApp.name)
+        let (targetBundleId, appName, bundleID) = await appContext.perform {
+            (installedApp.resignedBundleIdentifier, installedApp.name, installedApp.bundleIdentifier)
         }
 
         if #available(iOS 17, *), userdefaults.isSideJITServerEnabled {
@@ -94,9 +95,7 @@ final class EnableJITOperation: BaseStandaloneOperation<StandaloneOperationConte
                 self.setProgress(percent)
                 do {
                     await CellularRefreshManager.shared.turnOffDataIfNeeded()
-                    try await safeDebugApp(targetBundleId)
-                    await CellularRefreshManager.shared.turnOnDataIfNeeded()
-                    await notifyJITSuccess(appName: appName)
+                    try await self.runJITSession(targetBundleId: targetBundleId, bundleID: bundleID, appName: appName)
                     return
                 } catch {
                     await CellularRefreshManager.shared.turnOnDataIfNeeded()
@@ -106,6 +105,85 @@ final class EnableJITOperation: BaseStandaloneOperation<StandaloneOperationConte
             if let error = lastError { throw error }
         }
     }
+    
+    /// Returns when the debugger has left the app. With a script, that can be when the app quits.
+    private func runJITSession(targetBundleId: String, bundleID: String, appName: String) async throws
+    {
+        let script = JITScript.script(for: bundleID, appName: appName)
+        self.debugLog("[EnableJITOperation] Starting \(appName) with script: \(script?.rawValue ?? "none")")
+        
+        await JITKeepAlive.shared.begin()
+        defer { Task { @MainActor in JITKeepAlive.shared.end() } }
+        
+        let attached = Once {
+            Task {
+                await CellularRefreshManager.shared.turnOnDataIfNeeded()
+                await notifyJITSuccess(appName: appName)
+            }
+        }
+        
+        try await safeRunDebugSession(targetBundleId) { session in
+            guard let script else {
+                _ = try session.send("vAttach;" + String(session.pid, radix: 16))
+                _ = try session.send("D")
+                return
+            }
+            
+            let observer = AttachObserver(session) { attached.run() }
+            do {
+                try script.run(in: observer)
+            } catch where observer.didAttach {
+                // JIT was on. Most often the user has just quit the app, so this is not a failure to report or retry.
+                self.debugLog("[EnableJITOperation] Session of \(appName) ended: \(error)")
+            }
+        }
+        attached.run()
+    }
+}
+
+/// Runs its block on the first call only.
+private final class Once: @unchecked Sendable
+{
+    private let lock = NSLock()
+    private var block: (() -> Void)?
+    
+    init(_ block: @escaping () -> Void) { self.block = block }
+    
+    func run()
+    {
+        let block = self.lock.withLock { defer { self.block = nil }; return self.block }
+        block?()
+    }
+}
+
+/// Tells when a script has attached to its app, which is when JIT works.
+private final class AttachObserver: AppDebugSession
+{
+    private let session: any AppDebugSession
+    private let onAttach: () -> Void
+    private(set) var didAttach = false
+    
+    init(_ session: any AppDebugSession, onAttach: @escaping () -> Void)
+    {
+        self.session = session
+        self.onAttach = onAttach
+    }
+    
+    var pid: Int32 { self.session.pid }
+    
+    func send(_ command: String) throws -> String
+    {
+        let reply = try self.session.send(command)
+        if command.hasPrefix("vAttach;"), !self.didAttach
+        {
+            self.didAttach = true
+            self.onAttach()
+        }
+        return reply
+    }
+    
+    func prepareRegion(address: UInt64, size: UInt64) throws { try self.session.prepareRegion(address: address, size: size) }
+    func bringAppToFront() throws { try self.session.bringAppToFront() }
 }
 
 func notifyJITSuccess(appName: String) async {

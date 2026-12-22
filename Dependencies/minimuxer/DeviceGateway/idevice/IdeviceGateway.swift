@@ -49,7 +49,7 @@ public final class IdeviceGateway: BaseDeviceGateway, DeviceGatewayAPI, @uncheck
         return nil
     }
 
-    private func getErrorMessage(from err: UnsafeMutablePointer<IdeviceFfiError>) -> String {
+    func getErrorMessage(from err: UnsafeMutablePointer<IdeviceFfiError>) -> String {
         if let msgPtr = err.pointee.message {
             return String(cString: msgPtr).cleanedErrorFormatting
         }
@@ -72,7 +72,7 @@ public final class IdeviceGateway: BaseDeviceGateway, DeviceGatewayAPI, @uncheck
         }
     }
 
-    private var pairingFile: OpaquePointer? = nil
+    private(set) var pairingFile: OpaquePointer? = nil
     private var adapter: OpaquePointer? = nil
     private var handshake: OpaquePointer? = nil
 
@@ -100,7 +100,7 @@ public final class IdeviceGateway: BaseDeviceGateway, DeviceGatewayAPI, @uncheck
         super.cleanup()
     }
 
-    private func verifyInitialized() throws {
+    func verifyInitialized() throws {
         guard isInitialized else {
             debugLog("[IdeviceGateway] verifyInitialized() failed: Gateway has not been initialized.")
             throw IdeviceGatewayError(.notInitialized)
@@ -190,7 +190,7 @@ public final class IdeviceGateway: BaseDeviceGateway, DeviceGatewayAPI, @uncheck
         isInitialized = true
     }
 
-    private func withSockaddr<R>(ip: String, port: UInt16, _ body: (UnsafePointer<sockaddr>, socklen_t) throws -> R) throws -> R {
+    func withSockaddr<R>(ip: String, port: UInt16, _ body: (UnsafePointer<sockaddr>, socklen_t) throws -> R) throws -> R {
         if ip.contains(":") {
             var addr6 = sockaddr_in6()
             addr6.sin6_len = __uint8_t(MemoryLayout<sockaddr_in6>.size)

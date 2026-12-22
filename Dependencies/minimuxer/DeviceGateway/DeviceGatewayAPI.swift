@@ -55,6 +55,10 @@ public protocol DeviceGatewayAPI: AnyObject, Sendable {
     func wipeContainer(identifier: String) async throws
 
     func debugApp(appId: String) async throws
+    
+    /// Launches the app paused and runs `body` with a debugger connected to it. The session ends with `body`.
+    /// Falls back to `debugApp`, without calling `body`, where the backend or the pairing file cannot do this.
+    func runDebugSession(appId: String, body: @escaping @Sendable (any AppDebugSession) throws -> Void) async throws
     func debugProcess(pid: UInt32) async throws
 
     func performHeartbeat(interval: UInt64) async throws -> UInt64
@@ -84,6 +88,10 @@ public protocol DeviceGatewayAPI: AnyObject, Sendable {
 }
 
 public extension DeviceGatewayAPI {
+    func runDebugSession(appId: String, body: @escaping @Sendable (any AppDebugSession) throws -> Void) async throws {
+        try await debugApp(appId: appId)
+    }
+
     func start(pairingFileContent: String, preferred: PairingProtocol? = nil) async throws {
         try await start(pairingFileContent: pairingFileContent, preferred: preferred)
     }

@@ -399,9 +399,14 @@ func debugApp(_ appId: String) async throws {
     #endif
 }
 
-func safeDebugApp(_ appId: String) async throws {
+/// Launches the app and runs `body` with a debugger connected to it. See `DeviceGatewayAPI.runDebugSession`.
+func safeRunDebugSession(_ appId: String, body: @escaping @Sendable (any AppDebugSession) throws -> Void) async throws {
     try await ensureMinimuxerReady()
-    try await debugApp(appId)
+    #if !targetEnvironment(simulator)
+    try await withRemotePairingRetry {
+        try await minimuxer.core.runDebugSession(appId: appId, body: body)
+    }
+    #endif
 }
 
 func attachDebugger(_ pid: UInt32) async throws {

@@ -461,6 +461,13 @@ final internal class MinimuxerImpl: MinimuxerAPI {
         }
     }
 
+    func runDebugSession(appId: String, body: @escaping @Sendable (any AppDebugSession) throws -> Void) async throws(MinimuxerError) {
+        try await runWithChecks("while debugging App", catchAll: MinimuxerError.createDebug) {
+            try await self.ensureDDIMounted()
+            try await self.gateway.runDebugSession(appId: appId, body: body)
+        }
+    }
+
     func attachDebugger(pid: UInt32) async throws(MinimuxerError) {
         try await runWithChecks("while debugging process", catchAll: MinimuxerError.createDebug) {
             try await self.ensureDDIMounted()

@@ -21,7 +21,7 @@
         {
           "version": "0.7.0",
           "date": "2026-12-22",
-          "localizedDescription": "New home screen, animations and Prism colours.",
+          "localizedDescription": "New home screen, animations, and JIT from Ianvil with the StikDebug engine.",
           "downloadURL": "https://github.com/Haze15/Ianvil/releases/download/continuous/Ianvil.ipa",
           "size": 19959940,
           "minOSVersion": "15.0"
@@ -34,6 +34,14 @@
     }
   ],
   "news": [
+    {
+      "identifier": "ianvil-jit",
+      "title": "JIT without another app",
+      "caption": "Ianvil now has the JIT engine of StikDebug. Tap JIT on the home screen and pick an app: Ianvil opens it with JIT on.",
+      "date": "2026-12-22",
+      "tintColor": "#F0509B",
+      "notify": false
+    },
     {
       "identifier": "ianvil-new-interface",
       "title": "A new Ianvil",

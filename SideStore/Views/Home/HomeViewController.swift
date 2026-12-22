@@ -20,6 +20,7 @@ final class HomeViewController: UIHostingController<AnyView> {
                 self.navigationController?.pushViewController(AppViewController.makeAppViewController(app: app), animated: true)
             }
         }
+        actions.enableJIT = { [weak self] in self?.enableJIT(for: $0) }
         self.rootView = AnyView(HomeView(actions: actions).environment(\.managedObjectContext, DatabaseManager.shared.viewContext))
         self.title = NSLocalizedString("Home", comment: "")
         self.navigationItem.largeTitleDisplayMode = .never

@@ -19,6 +19,7 @@ let package = Package(
             name: "MinimuxerCommon",
             path: ".",
             sources: [
+                "AppDebugSession.swift",
                 "FFIDispatcher.swift",
                 "MinimuxerCommonLogging.swift",
                 "MinimuxerConstants.swift",
