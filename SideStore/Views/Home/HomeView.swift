@@ -19,9 +19,9 @@ struct HomeActions {
 struct HomeView: View {
     let actions: HomeActions
 
-    @FetchRequest private var apps: FetchedResults<InstalledApp>
-    @FetchRequest private var news: FetchedResults<NewsItem>
-    @FetchRequest private var accounts: FetchedResults<Account>
+    @SwiftUI.FetchRequest private var apps: FetchedResults<InstalledApp>
+    @SwiftUI.FetchRequest private var news: FetchedResults<NewsItem>
+    @SwiftUI.FetchRequest private var accounts: FetchedResults<Account>
     @State private var isShown = false
 
     init(actions: HomeActions) {
@@ -29,13 +29,13 @@ struct HomeView: View {
 
         let apps = InstalledApp.activeAppsFetchRequest()
         apps.sortDescriptors = [NSSortDescriptor(keyPath: \InstalledApp.expirationDate, ascending: true)]
-        self._apps = FetchRequest(fetchRequest: apps, animation: .spring())
-        self._news = FetchRequest(fetchRequest: NewsItem.sortedFetchRequest(for: nil), animation: .spring())
+        self._apps = SwiftUI.FetchRequest(fetchRequest: apps, animation: .spring())
+        self._news = SwiftUI.FetchRequest(fetchRequest: NewsItem.sortedFetchRequest(for: nil), animation: .spring())
 
         let accounts = NSFetchRequest<Account>(entityName: "Account")
         accounts.sortDescriptors = []
         accounts.predicate = NSPredicate(format: "%K == YES", #keyPath(Account.isActiveAccount))
-        self._accounts = FetchRequest(fetchRequest: accounts)
+        self._accounts = SwiftUI.FetchRequest(fetchRequest: accounts)
     }
 
     var body: some View {
