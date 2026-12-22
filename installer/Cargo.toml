@@ -1,6 +1,6 @@
 [package]
 name = "ianvil-installer"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 description = "Signs Ianvil with your Apple ID and installs it on your iPhone"
@@ -10,7 +10,7 @@ tauri-build = "2"
 
 [dependencies]
 isideload = "0.6.4"
-idevice = { version = "0.1.68", default-features = false, features = ["ring", "usbmuxd", "afc", "house_arrest", "remote_pairing", "pair"] }
+idevice = { version = "0.1.68", default-features = false, features = ["ring", "usbmuxd", "afc", "house_arrest", "installation_proxy", "remote_pairing", "pair"] }
 plist = "1.10"
 rootcause = "0.13"
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
