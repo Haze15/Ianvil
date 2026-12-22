@@ -25,7 +25,7 @@ extension JITScript {
             let action = UIAction(title: title, state: current == choice ? .on : .off) { _ in
                 self.setChoice(choice, for: bundleID)
             }
-            action.subtitle = subtitle
+            if #available(iOS 16.0, tvOS 16.0, *) { action.subtitle = subtitle }
             return action
         }
 
