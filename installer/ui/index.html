@@ -42,8 +42,13 @@
         </div>
         <p class="error" id="ipa-error" role="alert" hidden></p>
         <p class="error" id="device-error" role="alert" hidden></p>
+        <p class="status" id="pair-status" role="status" hidden></p>
       </div>
-      <footer><button type="button" class="btn btn--primary" id="to-account" disabled>Continuer</button></footer>
+      <footer>
+        <button type="button" class="btn" id="pair" disabled>Mettre le pairing dans Ianvil</button>
+        <button type="button" class="btn btn--ghost" id="export" disabled>Exporter le fichier</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--primary" id="to-account" disabled>Continuer</button></footer>
     </section>
 
     <form class="screen" id="account" hidden>
@@ -75,7 +80,7 @@
 
     <section class="screen" id="failed" hidden>
       <div class="body">
-        <h1>L'installation a échoué</h1>
+        <h1>Ça n'a pas marché</h1>
         <p class="lead" id="reason" role="alert"></p>
         <pre id="details" tabindex="0"></pre>
       </div>
@@ -92,7 +97,8 @@
           <li><b>LocalDevVPN</b><span>Installe-le depuis l'App Store et active-le.</span></li>
           <li><b>Ianvil</b><span>Ouvre l'app et connecte le même Apple ID.</span></li>
         </ol>
-        <p class="error" id="pairing-error" role="alert" hidden>Le fichier de pairing n'a pas pu être déposé. Relance l'installation, ou importe-le depuis Ianvil.</p>
+        <p class="error" id="pairing-error" role="alert" hidden>Le fichier de pairing n'a pas pu être déposé. Déverrouille l'iPhone et réessaie.</p>
+        <button type="button" class="btn" id="pair-retry" hidden>Réessayer le pairing</button>
       </div>
       <footer><button type="button" class="btn btn--primary" id="finish">Fermer</button></footer>
     </section>

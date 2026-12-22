@@ -18,6 +18,7 @@ let screen = "prepare";
 let ipa = null;
 let devices = [];
 let udid = null;
+let pairing = false;
 
 function show(name) {
   screen = name;
@@ -41,6 +42,12 @@ function element(tag, className, text) {
   el.className = className;
   if (text) el.textContent = text;
   return el;
+}
+
+function fail(failure) {
+  $("reason").textContent = failure.reason;
+  $("details").textContent = failure.details;
+  show("failed");
 }
 
 /* Prepare */
@@ -113,7 +120,9 @@ function renderDevices() {
 }
 
 function renderReady() {
-  $("to-account").disabled = !(ipa && selected()?.trusted);
+  const trusted = Boolean(selected()?.trusted);
+  $("to-account").disabled = !(ipa && trusted) || pairing;
+  $("pair").disabled = $("export").disabled = !trusted || pairing;
 }
 
 async function pollDevices() {
@@ -128,6 +137,40 @@ async function pollDevices() {
     renderDevices();
   }
   setTimeout(pollDevices, 1500);
+}
+
+/* Pairing alone */
+
+function pairStatus(text, done = false) {
+  $("pair-status").classList.toggle("ok", done);
+  $("pair-status").textContent = text;
+  $("pair-status").hidden = !text;
+}
+
+async function pairWith(command, done) {
+  pairing = true;
+  renderReady();
+  pairStatus("Pairing en cours, garde l'iPhone déverrouillé…");
+  try {
+    const result = await invoke(command, { udid });
+    pairStatus(result === false ? "" : done, true);
+  } catch (e) {
+    pairStatus("");
+    fail(e);
+  }
+  pairing = false;
+  renderReady();
+}
+
+async function retryPairing() {
+  $("pair-retry").disabled = true;
+  try {
+    await invoke("pair", { udid });
+    $("pairing-error").hidden = $("pair-retry").hidden = true;
+  } catch (e) {
+    $("pairing-error").textContent = e.reason;
+  }
+  $("pair-retry").disabled = false;
 }
 
 /* Install */
@@ -156,13 +199,11 @@ async function install(event) {
   try {
     const outcome = await invoke("install", { ipa: ipa.path, udid, email, password });
     $("trust").textContent = email;
-    $("pairing-error").hidden = !outcome.pairing_error;
+    $("pairing-error").hidden = $("pair-retry").hidden = !outcome.pairing_error;
     show("done");
   } catch (e) {
     $("ask").close();
-    $("reason").textContent = e.reason;
-    $("details").textContent = e.details;
-    show("failed");
+    fail(e);
   }
 }
 
@@ -207,6 +248,9 @@ $("minimize").onclick = () => currentWindow.minimize();
 $("close").onclick = $("finish").onclick = () => currentWindow.close();
 $("pick").onclick = () => chooseIpa("pick_ipa");
 $("to-account").onclick = () => { show("account"); $("email").focus(); };
+$("pair").onclick = () => pairWith("pair", "Pairing en place. Ferme complètement Ianvil sur l'iPhone, puis rouvre-le.");
+$("export").onclick = () => pairWith("export_pairing", "Fichier enregistré. Il donne accès à ton iPhone : ne le partage pas.");
+$("pair-retry").onclick = retryPairing;
 $("back").onclick = () => show("prepare");
 $("retry").onclick = () => show("prepare");
 $("account").onsubmit = install;

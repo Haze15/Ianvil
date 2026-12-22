@@ -48,6 +48,10 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .muted { color: var(--muted); }
 .lead { color: var(--muted); font-size: 14px; margin-top: 8px; max-width: 56ch; }
 .error { color: var(--danger); margin-top: 16px; }
+.status { color: var(--muted); margin-top: 16px; }
+.status.ok { color: var(--ok); }
+.spacer { flex: 1; }
+#pair-retry { margin-top: 12px; }
 :focus { outline: none; }
 :focus-visible { box-shadow: 0 0 0 2px #07080b, 0 0 0 4px rgb(var(--gold) / 0.8); }
 
