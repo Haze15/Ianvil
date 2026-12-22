@@ -48,6 +48,8 @@ final class PrismGradientView: UIView {
         super.init(frame: frame)
         self.isUserInteractionEnabled = false
         self.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // A configured button adds its title below this view; the title must stay visible.
+        self.layer.zPosition = -1
         self.update()
     }
 

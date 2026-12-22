@@ -399,21 +399,13 @@ private extension AppBannerView
             
             self.button.style = .custom
             
-            self.backgroundEffectView.contentView.backgroundColor = tintColor?.adjustedForDisplay
+            self.backgroundEffectView.contentView.backgroundColor = tintColor?.adjustedForDisplay.withAlphaComponent(0.24)
             self.backgroundEffectView.backgroundColor = nil
             
             #if !os(tvOS)
-            if let tintColor, tintColor.isTooBright
-            {
-                let textVibrancyEffect = UIVibrancyEffect(blurEffect: .init(style: .systemChromeMaterialLight), style: .fill)
-                self.vibrancyView.effect = textVibrancyEffect
-            }
-            else
-            {
-                // Thinner == more dull
-                let textVibrancyEffect = UIVibrancyEffect(blurEffect: .init(style: .systemThinMaterialDark), style: .secondaryLabel)
-                self.vibrancyView.effect = textVibrancyEffect
-            }
+            // Thinner == more dull
+            let textVibrancyEffect = UIVibrancyEffect(blurEffect: .init(style: .systemThinMaterialDark), style: .secondaryLabel)
+            self.vibrancyView.effect = textVibrancyEffect
             #else
             let textVibrancyEffect = UIVibrancyEffect(blurEffect: UIBlurEffect(style: .dark))
             self.vibrancyView.effect = textVibrancyEffect

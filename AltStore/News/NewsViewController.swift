@@ -294,7 +294,9 @@ private extension NewsViewController
             
             cell.titleLabel.text = newsItem.title
             cell.captionLabel.text = newsItem.caption
-            cell.contentBackgroundView.backgroundColor = newsItem.tintColor
+            cell.contentBackgroundView.backgroundColor = newsItem.tintColor.withAlphaComponent(0.24)
+            cell.contentBackgroundView.layer.borderColor = newsItem.tintColor.withAlphaComponent(0.5).cgColor
+            cell.contentBackgroundView.layer.borderWidth = 1
             
             cell.imageView.image = nil
             
