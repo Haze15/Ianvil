@@ -142,7 +142,7 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
         }
     }
     
-    private func signIn(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
+    private func signIn(appleID: String, password: String, attempt: Int = 1) async throws -> (ALTAccount, ALTAppleAPISession) {
         self.appleIDEmailAddress = appleID
         
         let anisetteData = try await self.getAnisetteData()
@@ -150,18 +150,26 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
         
         let xcodeVersion = await AnisetteConfigManager.shared.resolvedXcodeVersion()
 
-        let (account, session) = try await AuthManager.shared.signIn(
-            appleID: appleID,
-            password: password,
-            anisetteData: anisetteData,
-            xcodeVersion: xcodeVersion,
-            accountRepairHandler: { url, message in
-                await handler.accountRepair(url: url, message: message)
-            },
-            verificationHandler: { request in
-                try await handler.verificationCode(for: request)
-            }
-        )
+        let account: ALTAccount
+        let session: ALTAppleAPISession
+        do {
+            (account, session) = try await AuthManager.shared.signIn(
+                appleID: appleID,
+                password: password,
+                anisetteData: anisetteData,
+                xcodeVersion: xcodeVersion,
+                accountRepairHandler: { url, message in
+                    await handler.accountRepair(url: url, message: message)
+                },
+                verificationHandler: { request in
+                    try await handler.verificationCode(for: request)
+                }
+            )
+        } catch where AnisetteProvider.isIdentityRefused(error) && attempt < 5 {
+            self.debugLog("[SignInOperation] Apple refused the machine identity (attempt \(attempt)): \(error). Retrying with a new one.")
+            await AnisetteProvider.discardIdentity()
+            return try await self.signIn(appleID: appleID, password: password, attempt: attempt + 1)
+        }
         
         AuthManager.shared.adsid = session.dsid
         AuthManager.shared.xcodeToken = session.authToken

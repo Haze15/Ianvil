@@ -1,5 +1,8 @@
 use isideload::{
-    anisette::remote_v3::RemoteV3AnisetteProvider,
+    anisette::{
+        AnisetteProvider,
+        remote_v3::{DEFAULT_ANISETTE_V3_URL, RemoteV3AnisetteProvider},
+    },
     auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{
         certificates::DevelopmentCertificate,
@@ -14,19 +17,45 @@ use crate::{
     ui::{Choice, Question, Ui},
 };
 
+/// Servers that make the machine identity Apple asks for. Each one is refused now and then.
+const ANISETTE_SERVERS: [&str; 4] = [
+    DEFAULT_ANISETTE_V3_URL,
+    "https://new.ani.sidestore.io",
+    "https://ani.sidestore.io",
+    "https://mac-ani.jkcoxson.com",
+];
+
 pub async fn login(ui: &Ui, email: &str, password: &str) -> Result<DeveloperSession, Report> {
-    let asker = ui.clone();
-    let mut account = AppleAccount::builder(email)
-        .anisette_provider(
-            RemoteV3AnisetteProvider::default_provider()?.set_storage(Box::new(storage())),
-        )
-        .login(password, move |params| {
-            let ui = asker.clone();
-            async move { two_factor(&ui, params).await }
-        })
-        .await
-        .context("Apple a refusé la connexion")?;
-    DeveloperSession::from_account(&mut account).await
+    let mut last = report!("Aucun serveur anisette");
+    for server in ANISETTE_SERVERS {
+        let provider = RemoteV3AnisetteProvider::default_provider()?
+            .set_url(server)
+            .set_storage(Box::new(storage()));
+        if server != ANISETTE_SERVERS[0] {
+            provider.reset_anisette_state()?;
+        }
+        let asker = ui.clone();
+        let result = AppleAccount::builder(email)
+            .anisette_provider(provider)
+            .login(password, move |params| {
+                let ui = asker.clone();
+                async move { two_factor(&ui, params).await }
+            })
+            .await;
+        match result {
+            Ok(mut account) => return DeveloperSession::from_account(&mut account).await,
+            Err(e) if identity_refused(&format!("{e:?}")) => last = e,
+            Err(e) => return Err(e.context("Apple a refusé la connexion").into()),
+        }
+    }
+    Err(last.context("Apple a refusé la connexion").into())
+}
+
+/// Apple's answers about the machine identity, not about the account or its password.
+fn identity_refused(error: &str) -> bool {
+    ["-29004", "-29003", "-22410"]
+        .iter()
+        .any(|code| error.contains(code))
 }
 
 async fn two_factor(
@@ -118,6 +147,14 @@ pub async fn revoke(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_identity_errors_are_retried() {
+        assert!(identity_refused("Auth error -29004: environment mismatch"));
+        assert!(!identity_refused(
+            "Auth error -20101: Your account information was entered incorrectly."
+        ));
+    }
 
     #[test]
     fn two_factor_answers() {

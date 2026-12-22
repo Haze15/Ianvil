@@ -10,6 +10,36 @@ import Foundation
 import SideSign
 
 enum AnisetteProvider {
+    /// Answers of Apple that mean "this machine identity is not accepted", whatever the account:
+    /// -29004 and -29003 (made by a server Apple distrusts), -22410 (device ID of another identity).
+    private static let refusedIdentityCodes: Set = [-29004, -29003, -22410]
+
+    static func isIdentityRefused(_ error: Error) -> Bool {
+        guard case ServerError.underlyingError(let code, _) = error else { return false }
+        return self.refusedIdentityCodes.contains(code)
+    }
+
+    /// Forgets the refused identity. The next fetch makes a new one, on the next trusted server.
+    static func discardIdentity() async {
+        // On-device identities are refused too, and saved header overrides may hold the old device ID.
+        UserDefaults.standard.useOnDeviceAnisette = false
+        AnisetteConfigManager.shared.resetToDefaults()
+        AnisetteConfigManager.shared.anisetteAdiBlob = nil
+        AnisetteConfigManager.shared.anisetteIdentifier = nil
+        SideSign.AnisetteDataManager.shared.clearCache()
+
+        guard !UserDefaults.standard.disableAnisetteRotation else { return }
+        let trusted = AppConstants.Anisette.Servers.trustedServerURLs
+        let current = trusted.firstIndex(of: UserDefaults.standard.menuAnisetteURL) ?? -1
+        UserDefaults.standard.menuAnisetteURL = trusted[(current + 1) % trusted.count]
+    }
+
+    /// Servers whose identities Apple accepted when tested, then the rest of the user's list.
+    private static func serverURLs() async -> [String] {
+        let trusted = AppConstants.Anisette.Servers.trustedServerURLs
+        return trusted + (await AnisetteServersManager.shared.getActiveServerURLs()).filter { !trusted.contains($0) }
+    }
+
     static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
         if UserDefaults.standard.useOnDeviceAnisette {
             debugLog("[AnisetteProvider] Fetching anisette via On-Device Anisette (ODA)...")
@@ -21,12 +51,7 @@ enum AnisetteProvider {
     }
 
     private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
-        var serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
-        if serverUrlStrings.isEmpty {
-            // The server list is not downloaded yet, as on first launch.
-            serverUrlStrings = [UserDefaults.standard.menuAnisetteURL]
-        }
-        let servers = serverUrlStrings.compactMap { URL(string: $0) }
+        let servers = await self.serverURLs().compactMap { URL(string: $0) }
         guard !servers.isEmpty else {
             throw AnisetteError.noServersConfigured
         }
