@@ -10,6 +10,10 @@
 
 class LargeIconCollectionViewCell: UICollectionViewCell
 {
+    override var isHighlighted: Bool {
+        didSet { self.contentView.animatePress(self.isHighlighted) }
+    }
+    
     let textLabel = UILabel(frame: .zero)
     let imageView = UIImageView(frame: .zero)
     

@@ -38,8 +38,11 @@ public enum AppConstants {
     public enum Sources {
         public static let fetchTimeout: TimeInterval  = 3.0
         public static let defaultSourcesURL           = URL(string: "https://sidestore.io/default-sources")!
-        public static let sideStoreCommunitySourceURL = URL(string: "https://sidestore.io/apps-v2.json/")!
-        public static let sideStoreFallbackIconURL    = URL(string: "https://sidestore.io/apps-v2.json/apps/sidestore/icon.png")!
+        /// `source.json` of this repository: the Ianvil app and its announcements.
+        public static let ianvilSourceURL             = URL(string: "https://raw.githubusercontent.com/Haze15/Ianvil/main/source.json")!
+        /// Default source of the versions before 22 December 2026.
+        public static let legacyDefaultSourceURL      = URL(string: "https://sidestore.io/apps-v2.json/")!
+        public static let fallbackIconURL             = URL(string: "https://raw.githubusercontent.com/Haze15/Ianvil/main/AltStore/Resources/Icons.xcassets/AppIcon.appiconset/180.png")!
         public static let sideStoreWebsite            = URL(string: "https://sidestore.io")!
     }
     

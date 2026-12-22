@@ -1,0 +1,63 @@
+{
+  "name": "Ianvil",
+  "identifier": "com.Ianvil.Ianvil",
+  "subtitle": "The Ianvil app and its announcements",
+  "description": "Official source of Ianvil, a sideloader for iPhone based on SideStore.",
+  "iconURL": "https://raw.githubusercontent.com/Haze15/Ianvil/main/AltStore/Resources/Icons.xcassets/AppIcon.appiconset/180.png",
+  "website": "https://github.com/Haze15/Ianvil",
+  "tintColor": "#8B7BFF",
+  "apps": [
+    {
+      "name": "Ianvil",
+      "bundleIdentifier": "com.Ianvil.Ianvil",
+      "developerName": "Ianvil",
+      "subtitle": "Install and refresh apps on your iPhone",
+      "localizedDescription": "Ianvil installs IPA files on your iPhone with your own Apple ID and refreshes them before they expire.\n\nBased on SideStore.",
+      "iconURL": "https://raw.githubusercontent.com/Haze15/Ianvil/main/AltStore/Resources/Icons.xcassets/AppIcon.appiconset/180.png",
+      "tintColor": "#8B7BFF",
+      "category": "utilities",
+      "screenshotURLs": [],
+      "versions": [
+        {
+          "version": "0.7.0",
+          "date": "2026-12-22",
+          "localizedDescription": "New home screen, animations and Prism colours.",
+          "downloadURL": "https://github.com/Haze15/Ianvil/releases/download/continuous/Ianvil.ipa",
+          "size": 19959940,
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": [
+    {
+      "identifier": "ianvil-new-interface",
+      "title": "A new Ianvil",
+      "caption": "A home screen, your apps with their time left at a glance, and animations everywhere.",
+      "date": "2026-12-22",
+      "tintColor": "#8B7BFF",
+      "notify": false
+    },
+    {
+      "identifier": "ianvil-sign-in-retry",
+      "title": "Sign-in that fixes itself",
+      "caption": "When Apple refuses the connection (errors -29004 and -22410), Ianvil now switches server and tries again on its own.",
+      "date": "2026-12-22",
+      "tintColor": "#2FCBE6",
+      "notify": false
+    },
+    {
+      "identifier": "ianvil-installer",
+      "title": "One file on your PC",
+      "caption": "The Windows installer downloads the latest Ianvil from GitHub by itself. Tap to open the download page.",
+      "date": "2026-12-22",
+      "tintColor": "#F2C14E",
+      "url": "https://github.com/Haze15/Ianvil/releases/tag/continuous",
+      "notify": false
+    }
+  ]
+}

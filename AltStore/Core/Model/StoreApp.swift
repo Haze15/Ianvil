@@ -717,7 +717,7 @@ public extension StoreApp
             }
         }
         
-        return AppConstants.Sources.sideStoreFallbackIconURL
+        return AppConstants.Sources.fallbackIconURL
     }
     
     class func makeAltStoreApp(version: String, buildVersion: String?, in context: NSManagedObjectContext) -> StoreApp
@@ -732,8 +732,8 @@ public extension StoreApp
         let app = StoreApp(context: context)
         app.name = "Ianvil"
         app.bundleIdentifier = placeholderBundleId
-        app.developerName = "Side Team"
-        app.localizedDescription = "SideStore is an alternative App Store."
+        app.developerName = "Ianvil"
+        app.localizedDescription = "Ianvil installs and refreshes apps on your iPhone."
         app.iconURL = sideStoreAppIconURL        
         app.screenshotURLs = []
         app.sourceIdentifier = placeholderSourceID

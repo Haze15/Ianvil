@@ -550,7 +550,7 @@ private extension AppDelegate
                     }
                     else
                     {
-                        content.title = NSLocalizedString("SideStore News", comment: "")
+                        content.title = NSLocalizedString("Ianvil News", comment: "")
                     }
                     
                     content.body = newsItem.title

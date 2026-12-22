@@ -219,6 +219,11 @@ public class DatabaseManager: @unchecked Sendable
             {
                 altStoreSource = source
             }
+            else if let legacySource = Source.first(satisfying: NSPredicate(format: "%K == %@", #keyPath(Source.identifier), Source.legacyDefaultIdentifier), in: context)
+            {
+                // Same record, new address: the installed Ianvil stays linked to it. The next fetch replaces its contents.
+                altStoreSource = legacySource
+            }
             else
             {
                 altStoreSource = Source.makeAltStoreSource(in: context)

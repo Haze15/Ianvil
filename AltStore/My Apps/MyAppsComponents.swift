@@ -12,6 +12,7 @@ final class InstalledAppCollectionViewCell: UICollectionViewCell
 {
     var bundleIdentifier: String?
     private(set) var deactivateBadge: UIView?
+    let expiryRing = ExpiryRingView()
     
     @IBOutlet var bannerView: AppBannerView!
     
@@ -21,6 +22,15 @@ final class InstalledAppCollectionViewCell: UICollectionViewCell
         
         self.contentView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         self.contentView.preservesSuperviewLayoutMargins = true
+        
+        self.expiryRing.translatesAutoresizingMaskIntoConstraints = false
+        self.bannerView.addSubview(self.expiryRing)
+        NSLayoutConstraint.activate([
+            self.expiryRing.topAnchor.constraint(equalTo: self.bannerView.iconImageView.topAnchor, constant: -6),
+            self.expiryRing.bottomAnchor.constraint(equalTo: self.bannerView.iconImageView.bottomAnchor, constant: 6),
+            self.expiryRing.leadingAnchor.constraint(equalTo: self.bannerView.iconImageView.leadingAnchor, constant: -6),
+            self.expiryRing.trailingAnchor.constraint(equalTo: self.bannerView.iconImageView.trailingAnchor, constant: 6)
+        ])
         
         let deactivateBadge = UIView()
         deactivateBadge.translatesAutoresizingMaskIntoConstraints = false
@@ -54,6 +64,10 @@ final class InstalledAppCollectionViewCell: UICollectionViewCell
     override func prepareForReuse() {
         super.prepareForReuse()
         self.bannerView?.button?.resetDisplayState()
+    }
+    
+    override var isHighlighted: Bool {
+        didSet { self.contentView.animatePress(self.isHighlighted) }
     }
 }
 

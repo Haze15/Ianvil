@@ -98,6 +98,28 @@ final class PrismBackgroundView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard self.window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+
+        // Runs in the render server: no work for the app while the pools drift.
+        for (index, (pool, layer)) in self.pools.enumerated() {
+            let drift = CGPoint(x: index == 1 ? 0.35 : -0.3, y: index == 0 ? 0.1 : -0.14)
+            let radius = CGPoint(x: pool.center.x + pool.radius.width, y: pool.center.y + pool.radius.height)
+            for (keyPath, point) in [("startPoint", pool.center), ("endPoint", radius)] {
+                let animation = CABasicAnimation(keyPath: keyPath)
+                animation.fromValue = point
+                animation.toValue = CGPoint(x: point.x + drift.x, y: point.y + drift.y)
+                animation.duration = 9 + Double(index) * 2.5
+                animation.autoreverses = true
+                animation.repeatCount = .infinity
+                animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                animation.isRemovedOnCompletion = false
+                layer.add(animation, forKey: keyPath)
+            }
+        }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
 

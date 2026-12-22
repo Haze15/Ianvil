@@ -39,6 +39,7 @@ final class TabBarController: UITabBarController
     private var _viewDidAppear = false
     
     private var sourcesViewController: SourcesViewController!
+    private weak var animatedNavigationController: UINavigationController?
     private var badgeObservations = [NSKeyValueObservation]()
     private var sidebarTabsByIdentifier = [String: AnyObject]()
     private var rootNavigationControllers = [UINavigationController]()
@@ -99,8 +100,12 @@ final class TabBarController: UITabBarController
         super.viewDidLoad()
         debugLog("[TabBarController] viewDidLoad()")
         
-        let browseNavigationController = self.viewControllers![Tab.browse.rawValue] as! UINavigationController
-        browseNavigationController.tabBarItem.image = UIImage(systemName: "bag")
+        let symbols = ["house", "square.stack.3d.up", "sparkles", "square.grid.2x2", "gearshape"]
+        for (viewController, symbol) in zip(self.viewControllers ?? [], symbols)
+        {
+            viewController.tabBarItem.image = UIImage(systemName: symbol)
+        }
+        self.installHome()
         
         let sourcesNavigationController = self.viewControllers![Tab.sources.rawValue] as! UINavigationController
         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
@@ -124,11 +129,49 @@ final class TabBarController: UITabBarController
         tabBar.tintColor = Prism.tabs[index]
     }
     
-    /// Colors the tab bar with the selected tab's accent.
+    /// Replaces the storyboard's News list. All announcements are on the home screen.
+    private func installHome()
+    {
+        guard let navigationController = self.viewControllers?[Tab.news.rawValue] as? UINavigationController else { return }
+        
+        let home = HomeViewController(actions: HomeActions(
+            installIPA: { [weak self] in self?.performInMyApps { $0.installIPA() } },
+            refreshAll: { [weak self] in self?.performInMyApps { $0.refreshAll() } },
+            addSource: { [weak self] in
+                self?.select(.sources)
+                // The segue needs the Sources screen in the window.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self?.sourcesViewController?.performSegue(withIdentifier: "addSource", sender: nil) }
+            },
+            showApps: { [weak self] in self?.select(.myApps) },
+            signIn: { [weak self] in self?.select(.settings) }
+        ))
+        navigationController.tabBarItem.title = NSLocalizedString("Home", comment: "")
+        navigationController.setViewControllers([home], animated: false)
+    }
+    
+    private func performInMyApps(_ action: @escaping (MyAppsViewController) -> Void)
+    {
+        self.select(.myApps)
+        // Its alerts and progress need the screen in the window.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let myApps = self?.activeNavigationController?.viewControllers.first as? MyAppsViewController else { return }
+            action(myApps)
+        }
+    }
+    
+    /// Colors the tab bar with the selected tab's accent, and animates the screen that just came up.
     private func updateTabTint()
     {
         guard let selected = self.activeNavigationController else { return }
         self.tabBar.tintColor = selected.viewIfLoaded?.tintColor
+        
+        guard selected !== self.animatedNavigationController else { return }
+        self.animatedNavigationController = selected
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.activeNavigationController === selected else { return }
+            selected.topViewController?.viewIfLoaded?.animateListEntrance()
+            if !self.sidebarTabsActive { self.tabBar.bounceIcon(at: self.selectedIndex) }
+        }
     }
     
     override func viewWillAppear(_ animated: Bool)

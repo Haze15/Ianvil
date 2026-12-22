@@ -373,6 +373,11 @@ private extension AppBannerView
         
         let tintColor = self.originalTintColor ?? self.tintColor
         self.subtitleLabel.textColor = tintColor
+        // On the effect view, because app cards take it out of the banner to use it as their own background.
+        self.backgroundEffectView.clipsToBounds = true
+        self.backgroundEffectView.layer.cornerRadius = self.layer.cornerRadius
+        self.backgroundEffectView.layer.borderWidth = 1
+        self.backgroundEffectView.layer.borderColor = tintColor?.withAlphaComponent(0.35).cgColor
         
         switch self.style
         {
@@ -386,8 +391,8 @@ private extension AppBannerView
             
             self.button.style = .pill
             
-            self.backgroundEffectView.contentView.backgroundColor = UIColor(resource: .blurTint)
-            self.backgroundEffectView.backgroundColor = tintColor
+            self.backgroundEffectView.contentView.backgroundColor = tintColor?.withAlphaComponent(0.16)
+            self.backgroundEffectView.backgroundColor = nil
             
         case .source:
             self.directionalLayoutMargins.trailing = 20

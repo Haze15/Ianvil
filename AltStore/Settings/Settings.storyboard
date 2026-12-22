@@ -1428,7 +1428,7 @@
         <scene sceneID="L0E-XA-SxK">
             <objects>
                 <navigationController automaticallyAdjustsScrollViewInsets="NO" id="5Rz-4h-jJ8" customClass="ForwardingNavigationController" customModule="SideStore" customModuleProvider="target" sceneMemberID="viewController">
-                    <tabBarItem key="tabBarItem" title="Settings" image="Settings" id="LP8-gK-WC2"/>
+                    <tabBarItem key="tabBarItem" title="Settings" id="LP8-gK-WC2"/>
                     <toolbarItems/>
                     <simulatedTabBarMetrics key="simulatedBottomBarMetrics"/>
                     <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" barStyle="black" largeTitles="YES" id="Jtn-cs-Tvp" customClass="NavigationBar" customModule="SideStore" customModuleProvider="target">
@@ -1891,7 +1891,6 @@ Settings by i cons from the Noun Project</string>
     <resources>
         <image name="GitHub" width="130" height="130"/>
         <image name="Mastodon" width="130" height="130"/>
-        <image name="Settings" width="20" height="20"/>
         <image name="Threads" width="130" height="130"/>
         <image name="Twitter" width="130" height="130"/>
         <image name="chevron.right" catalog="system" width="97" height="128"/>

@@ -493,7 +493,9 @@ private extension MyAppsViewController
             
             cell.blurView.layer.cornerRadius = 20
             cell.blurView.layer.masksToBounds = true
-            cell.blurView.backgroundColor = .altPrimary
+            cell.blurView.effect = nil
+            cell.blurView.backgroundColor = UIColor.white.withAlphaComponent(0.06)
+            cell.textLabel.textColor = .secondaryLabel
             
             cell.button.addTarget(self, action: #selector(MyAppsViewController.showHiddenUpdatesAlert(_:)), for: .primaryActionTriggered)
             
@@ -654,6 +656,8 @@ private extension MyAppsViewController
             let isExpired = currentDate > installedApp.expirationDate
             cell.bannerView.buttonLabel.isHidden = isExpired || installedApp.certificateStatus == .revoked
             cell.bannerView.buttonLabel.text = NSLocalizedString("Expires in", comment: "")
+            cell.bannerView.subtitleLabel.text = String(format: NSLocalizedString("Version %@", comment: ""), installedApp.version)
+            cell.expiryRing.fraction = installedApp.signatureFraction
             
             cell.bannerView.button.removeTarget(self, action: nil, for: .primaryActionTriggered)
             cell.bannerView.button.addTarget(self, action: #selector(MyAppsViewController.refreshApp(_:)), for: .primaryActionTriggered)
@@ -728,6 +732,7 @@ private extension MyAppsViewController
             
             cell.bannerView.button.isIndicatingActivity = false
             cell.bannerView.configure(for: installedApp, action: .custom(NSLocalizedString("ACTIVATE", comment: "")))
+            cell.expiryRing.fraction = nil
             
             cell.bannerView.button.tintColor = tintColor
             cell.bannerView.button.removeTarget(self, action: nil, for: .primaryActionTriggered)
@@ -2187,7 +2192,8 @@ extension MyAppsViewController
                 }
                 
                 headerView.button.isIndicatingActivity = false
-                headerView.button.activityIndicatorView.color = .altPrimary
+                headerView.button.tintColor = Prism.amber
+                headerView.button.activityIndicatorView.color = Prism.amber
                 headerView.button.setTitle(NSLocalizedString("Refresh All", comment: ""), for: .normal)
                 headerView.button.addTarget(self, action: #selector(MyAppsViewController.refreshAllApps(_:)), for: .primaryActionTriggered)
                 
@@ -2616,6 +2622,21 @@ extension MyAppsViewController
         return self.collectionView(collectionView, previewForHighlightingContextMenuWithConfiguration: configuration)
     }
     #endif
+}
+
+// Shortcuts of the home screen.
+extension MyAppsViewController
+{
+    func installIPA()
+    {
+        self.sideloadApp(self.navigationItem.leftBarButtonItem ?? UIBarButtonItem())
+    }
+    
+    func refreshAll()
+    {
+        guard !self.isRefreshingAllApps else { return }
+        self.refreshAllApps(UIBarButtonItem())
+    }
 }
 
 extension MyAppsViewController: UICollectionViewDelegateFlowLayout

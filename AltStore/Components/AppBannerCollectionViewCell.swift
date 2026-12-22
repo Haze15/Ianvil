@@ -116,6 +116,10 @@ class AppBannerCollectionViewCell: UICollectionViewListCell
         }
     }
     
+    override var isHighlighted: Bool {
+        didSet { self.contentView.animatePress(self.isHighlighted) }
+    }
+    
     override func prepareForReuse()
     {
         super.prepareForReuse()

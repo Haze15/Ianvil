@@ -87,6 +87,10 @@ class PillButton: UIButton
         }
     }
     
+    override var isHighlighted: Bool {
+        didSet { self.animatePress(self.isHighlighted) }
+    }
+    
     override var isIndicatingActivity: Bool {
         didSet {
             self.update()
