@@ -1,0 +1,26 @@
+name: Build installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['installer/**', '.github/workflows/installer.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ianvil-installer-windows
+          path: installer/target/release/ianvil-installer.exe
