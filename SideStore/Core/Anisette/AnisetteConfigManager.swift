@@ -52,9 +52,18 @@ public actor AnisetteConfigManager {
     }
     
     public nonisolated var anisetteAdiBlob: String? {
-        get { Keychain.shared.adiPb }
-        set { Keychain.shared.adiPb = newValue }
+        get {
+            // Apple answers -22410 when an identity is used with another client info than the one
+            // it was created with. Hiding it here makes the caller create a new one.
+            guard UserDefaults.standard.string(forKey: Self.adiClientInfoKey) == loadConfig().clientInfo else { return nil }
+            return Keychain.shared.adiPb
+        }
+        set {
+            Keychain.shared.adiPb = newValue
+            UserDefaults.standard.set(loadConfig().clientInfo, forKey: Self.adiClientInfoKey)
+        }
     }
+    private static let adiClientInfoKey = "AnisetteConfigManager.adiClientInfo"
     
     public func resolveDeviceIdentifier() -> UUID {
         if let storedId = anisetteIdentifier, !storedId.isEmpty {
@@ -110,7 +119,7 @@ public actor AnisetteConfigManager {
         }
     }
     
-    public func loadConfig() -> AnisetteConfig {
+    public nonisolated func loadConfig() -> AnisetteConfig {
         let ud = UserDefaults.standard
         let udClientInfo   = ud.customAnisetteClientInfo
         let udUserAgent    = ud.customAnisetteUserAgent
