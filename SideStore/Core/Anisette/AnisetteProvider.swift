@@ -21,7 +21,11 @@ enum AnisetteProvider {
     }
 
     private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
-        let serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
+        var serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
+        if serverUrlStrings.isEmpty {
+            // The server list is not downloaded yet, as on first launch.
+            serverUrlStrings = [UserDefaults.standard.menuAnisetteURL]
+        }
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
         guard !servers.isEmpty else {
             throw AnisetteError.noServersConfigured

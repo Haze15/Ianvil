@@ -141,7 +141,8 @@ public actor AnisetteConfigManager {
         let resolvedRoutingInfo  = (udRoutingInfo?.isEmpty == false ? udRoutingInfo : fileConfig?.customRoutingInfo)
 
         return AnisetteConfig(
-            clientInfo: resolvedClientInfo,
+            // Values fetched from an anisette server or saved earlier may still carry the rejected name.
+            clientInfo: resolvedClientInfo.replacingOccurrences(of: "<macOS;", with: "<Mac OS X;"),
             userAgent: resolvedUserAgent,
             customDeviceID: resolvedDeviceID,
             customLocalUserID: resolvedLocalUserID,
