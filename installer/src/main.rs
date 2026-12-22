@@ -89,6 +89,12 @@ async fn pair(udid: String) -> Result<(), Failure> {
     Ok(device.place_pairing_file(&ianvil).await?)
 }
 
+/// From then on the iPhone also shows up without its cable.
+#[tauri::command]
+async fn enable_wifi(udid: String) -> Result<(), Failure> {
+    Ok(device::open(&udid).await?.enable_wifi().await?)
+}
+
 /// Returns false when the user closes the save dialog.
 #[tauri::command]
 async fn export_pairing(app: AppHandle, udid: String) -> Result<bool, Failure> {
@@ -136,6 +142,7 @@ fn main() {
             install,
             pair,
             export_pairing,
+            enable_wifi,
             answer
         ])
         .run(tauri::generate_context!())

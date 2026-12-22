@@ -97,6 +97,8 @@ pub async fn run(
         .await?;
 
     ui.step(Step::Install, 0);
+    // The code from Apple can take minutes: the connection may have changed, above all in Wi-Fi.
+    let device = device::open(udid).await?;
     let shown = AtomicU64::new(0);
     install_app(&device.provider, &signed, |percent| {
         // Called for every chunk: only tell the window when the number changes.

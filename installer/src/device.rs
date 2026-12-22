@@ -1,4 +1,4 @@
-use std::io::Cursor;
+use std::{io::Cursor, time::Duration};
 
 use idevice::{
     IdeviceService,
@@ -6,6 +6,7 @@ use idevice::{
     house_arrest::HouseArrestClient,
     installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
+    pairing_file::PairingFile,
     provider::UsbmuxdProvider,
     remote_pairing::{RemotePairingLockdownService, RpPairingFile},
     usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdConnection, UsbmuxdDevice},
@@ -14,6 +15,8 @@ use plist::{Dictionary, Value};
 use rootcause::prelude::*;
 
 const LABEL: &str = "ianvil-installer";
+/// An iPhone that left the Wi-Fi can stay listed for a while, and would block the others.
+const WIFI_TIMEOUT: Duration = Duration::from_secs(5);
 /// Ianvil splits this file into its lockdown and remote pairing halves at launch.
 const PAIRING_PATH: &str = "/Documents/ALTPairingFile.mobiledevicepairing";
 
@@ -24,6 +27,7 @@ pub struct Info {
     version: String,
     /// False until the user accepts this computer on the iPhone.
     trusted: bool,
+    wifi: bool,
 }
 
 pub struct Device {
@@ -43,7 +47,11 @@ async fn usbmuxd() -> Result<UsbmuxdConnection, Report> {
 
 pub async fn list() -> Result<Vec<Info>, Report> {
     let mut infos = Vec::new();
-    for device in usb_devices().await? {
+    for device in devices().await? {
+        // Listed once per connection.
+        if infos.iter().any(|i: &Info| i.udid == device.udid) {
+            continue;
+        }
         // One device being unplugged must not hide the others.
         if let Ok(device) = connect(&device).await {
             infos.push(device.info);
@@ -53,32 +61,54 @@ pub async fn list() -> Result<Vec<Info>, Report> {
 }
 
 pub async fn open(udid: &str) -> Result<Device, Report> {
-    let devices = usb_devices().await?;
-    let device = devices
-        .iter()
-        .find(|d| d.udid == udid)
-        .ok_or_else(|| report!("L'iPhone n'est plus branché"))?;
-    let device = connect(device).await?;
-    if !device.info.trusted {
-        bail!("Déverrouille l'iPhone et touche « Se fier à cet ordinateur »");
+    let mut failure =
+        report!("iPhone introuvable : branche-le, ou déverrouille-le sur le même Wi-Fi que ce PC");
+    for device in devices().await?.iter().filter(|d| d.udid == udid) {
+        match connect(device).await {
+            Ok(device) if device.info.trusted => return Ok(device),
+            Ok(_) => bail!("Déverrouille l'iPhone et touche « Se fier à cet ordinateur »"),
+            Err(e) => failure = e,
+        }
     }
-    Ok(device)
+    Err(failure)
 }
 
-async fn usb_devices() -> Result<Vec<UsbmuxdDevice>, Report> {
+/// The cable comes first: it is faster than Wi-Fi.
+async fn devices() -> Result<Vec<UsbmuxdDevice>, Report> {
     let mut devices = usbmuxd().await?.get_devices().await?;
-    devices.retain(|d| matches!(d.connection_type, Connection::Usb));
+    devices.sort_by_key(is_wifi);
     Ok(devices)
 }
 
+/// Not only `Connection::Network`: idevice does not know every form of address that Apple sends.
+fn is_wifi(device: &UsbmuxdDevice) -> bool {
+    !matches!(device.connection_type, Connection::Usb)
+}
+
 async fn connect(device: &UsbmuxdDevice) -> Result<Device, Report> {
+    if !is_wifi(device) {
+        return describe(device).await;
+    }
+    tokio::time::timeout(WIFI_TIMEOUT, describe(device))
+        .await
+        .context("L'iPhone ne répond pas en Wi-Fi : déverrouille-le, ou branche-le")?
+}
+
+async fn describe(device: &UsbmuxdDevice) -> Result<Device, Report> {
     let provider = device.to_provider(UsbmuxdAddr::from_env_var()?, LABEL);
+    let record = usbmuxd().await?.get_pair_record(&device.udid).await;
     let mut lockdown = LockdownClient::connect(&provider).await?;
+    let wifi = is_wifi(device);
+    let trusted = record.is_ok();
+    if wifi {
+        lockdown.start_session(&record?).await?;
+    }
     let info = Info {
         udid: device.udid.clone(),
         name: text(&mut lockdown, "DeviceName").await?,
         version: text(&mut lockdown, "ProductVersion").await?,
-        trusted: usbmuxd().await?.get_pair_record(&device.udid).await.is_ok(),
+        trusted,
+        wifi,
     };
     Ok(Device { info, provider })
 }
@@ -109,7 +139,7 @@ impl Device {
             let remote = self
                 .remote_pairing()
                 .await
-                .context("L'iPhone a refusé le pairing : déverrouille-le et réessaie")?;
+                .context("L'iPhone a refusé le pairing : déverrouille-le et réessaie, par câble si tu es en Wi-Fi")?;
             pairing.extend(remote);
         }
         let mut bytes = Vec::new();
@@ -130,27 +160,33 @@ impl Device {
     }
 
     async fn lockdown_pairing(&self) -> Result<Dictionary, Report> {
-        let mut record = usbmuxd().await?.get_pair_record(&self.info.udid).await?;
-        record.udid = Some(self.info.udid.clone());
-
         // Lets Ianvil reach the device's own services through the local VPN.
+        let mut record = self.allow_wireless("EnableWifiDebugging").await?;
+        record.udid = Some(self.info.udid.clone());
+        dictionary(&record.serialize()?)
+    }
+
+    /// Same setting as "show this iPhone when on Wi-Fi" in Apple's own apps.
+    pub async fn enable_wifi(&self) -> Result<(), Report> {
+        self.allow_wireless("EnableWifiConnections").await?;
+        Ok(())
+    }
+
+    async fn allow_wireless(&self, key: &str) -> Result<PairingFile, Report> {
+        let record = usbmuxd().await?.get_pair_record(&self.info.udid).await?;
         let mut lockdown = LockdownClient::connect(&self.provider).await?;
         lockdown.start_session(&record).await?;
         lockdown
-            .set_value(
-                "EnableWifiDebugging",
-                true.into(),
-                Some("com.apple.mobile.wireless_lockdown"),
-            )
+            .set_value(key, true.into(), Some("com.apple.mobile.wireless_lockdown"))
             .await?;
-        dictionary(&record.serialize()?)
+        Ok(record)
     }
 
     async fn remote_pairing(&self) -> Result<Dictionary, Report> {
         let service = RemotePairingLockdownService::connect(&self.provider).await?;
         let mut client = service.into_client(LABEL)?;
         let mut file = RpPairingFile::generate(LABEL);
-        // Over USB the device is already trusted, so it takes this fixed PIN.
+        // The device already trusts this computer, so it takes this fixed PIN.
         client
             .connect(&mut file, async || "000000".to_string())
             .await?;

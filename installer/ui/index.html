@@ -31,7 +31,7 @@
     <section class="screen" id="prepare">
       <div class="body">
         <h1>Installer Ianvil</h1>
-        <p class="lead">La dernière version vient de GitHub. Relie juste ton iPhone par câble.</p>
+        <p class="lead">Dernière version prise sur GitHub. iPhone par câble ou en Wi-Fi.</p>
         <div class="rows">
           <div class="row">
             <span class="tile"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span>
@@ -48,6 +48,7 @@
       <footer>
         <button type="button" class="btn" id="pair" disabled>Mettre le pairing dans Ianvil</button>
         <button type="button" class="btn btn--ghost" id="export" disabled>Exporter le fichier</button>
+        <button type="button" class="btn btn--ghost" id="wifi" disabled>Activer le Wi-Fi</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--primary" id="to-account" disabled>Continuer</button></footer>
     </section>
@@ -76,7 +77,7 @@
         <li data-step="install">Copie sur l'iPhone</li>
         <li data-step="pairing">Fichier de pairing</li>
       </ol>
-      <footer><span class="muted">Garde l'iPhone branché et déverrouillé.</span></footer>
+      <footer><span class="muted" id="keep"></span></footer>
     </section>
 
     <section class="screen" id="failed" hidden>

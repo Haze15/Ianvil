@@ -113,7 +113,7 @@ function deviceRow(device) {
   const text = element("span", "row__text");
   text.append(element("b", "", device.name), element("span", "muted", `iOS ${device.version}`));
   const state = device.trusted
-    ? element("span", "state state--ok", "Prêt")
+    ? element("span", "state state--ok", device.wifi ? "Prêt en Wi-Fi" : "Prêt")
     : element("span", "state state--wait", "Touche « Se fier » sur l'appareil");
   row.append(tile, text, state);
   row.onclick = () => {
@@ -128,7 +128,7 @@ function emptyRow() {
   const tile = element("span", "tile");
   tile.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21"/></svg>';
   const text = element("span", "row__text");
-  text.append(element("b", "", "Branche ton iPhone"), element("span", "muted", "Déverrouillé, avec un câble USB"));
+  text.append(element("b", "", "Branche ton iPhone"), element("span", "muted", "Déverrouillé, avec un câble USB. Le Wi-Fi s'active ensuite, une fois."));
   row.append(tile, text);
   return row;
 }
@@ -142,6 +142,7 @@ function renderDevices() {
     drawn = state;
     $("devices").replaceChildren(...(devices.length ? devices.map(deviceRow) : [emptyRow()]));
     const device = selected();
+    if (device?.wifi) pairStatus("");
     $("side-name").textContent = device?.name ?? "Aucun";
     $("side-state").textContent = !device ? "Branche-le en USB" : device.trusted ? `iOS ${device.version}, prêt` : "En attente de confiance";
   }
@@ -151,7 +152,8 @@ function renderDevices() {
 function renderReady() {
   const trusted = Boolean(selected()?.trusted);
   $("to-account").disabled = !(ipa && trusted) || pairing;
-  $("pair").disabled = $("export").disabled = !trusted || pairing;
+  $("pair").disabled = $("export").disabled = $("wifi").disabled = !trusted || pairing;
+  $("wifi").hidden = Boolean(selected()?.wifi);
 }
 
 async function pollDevices() {
@@ -176,10 +178,10 @@ function pairStatus(text, done = false) {
   $("pair-status").hidden = !text;
 }
 
-async function pairWith(command, done) {
+async function pairWith(command, done, doing = "Pairing en cours, garde l'iPhone déverrouillé…") {
   pairing = true;
   renderReady();
-  pairStatus("Pairing en cours, garde l'iPhone déverrouillé…");
+  pairStatus(doing);
   try {
     const result = await invoke(command, { udid });
     pairStatus(result === false ? "" : done, true);
@@ -223,6 +225,7 @@ async function install(event) {
   const email = $("email").value.trim();
   const password = $("password").value;
   $("password").value = "";
+  $("keep").textContent = selected()?.wifi ? "Garde l'iPhone déverrouillé, sur le même Wi-Fi." : "Garde l'iPhone branché et déverrouillé.";
   setStep("login", 0);
   show("progress");
   try {
@@ -280,6 +283,7 @@ $("reload").onclick = downloadIpa;
 $("to-account").onclick = () => { show("account"); $("email").focus(); };
 $("pair").onclick = () => pairWith("pair", "Pairing en place. Ferme complètement Ianvil sur l'iPhone, puis rouvre-le.");
 $("export").onclick = () => pairWith("export_pairing", "Fichier enregistré. Il donne accès à ton iPhone : ne le partage pas.");
+$("wifi").onclick = () => pairWith("enable_wifi", "Wi-Fi activé. Débranche l'iPhone : il revient ici, déverrouillé et sur le même réseau que ce PC.", "Activation du Wi-Fi…");
 $("pair-retry").onclick = retryPairing;
 $("back").onclick = () => show("prepare");
 $("retry").onclick = () => show("prepare");
