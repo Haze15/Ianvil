@@ -19,12 +19,14 @@ let ipa = null;
 let devices = [];
 let udid = null;
 let pairing = false;
+let signedIn = null;
+let signingIn = null;
 
 function show(name) {
   screen = name;
   document.body.dataset.screen = name;
   for (const el of document.querySelectorAll(".screen")) el.hidden = el.id !== name;
-  const at = SCREENS.indexOf(name === "failed" ? "progress" : name);
+  const at = SCREENS.indexOf({ failed: "progress", options: "prepare" }[name] ?? name);
   document.querySelectorAll("#nav li").forEach((li, i) => {
     li.classList.toggle("on", i === at);
     li.classList.toggle("past", i < at);
@@ -58,6 +60,7 @@ const selected = () => devices.find((d) => d.udid === udid);
 function setIpa(found, origin) {
   if (!found) return;
   ipa = found;
+  loadOptions();
   $("ipa-name").textContent = `${ipa.name} ${ipa.version}`;
   $("ipa-detail").textContent = origin ?? ipa.path;
   $("ipa-detail").title = ipa.path;
@@ -151,6 +154,8 @@ function renderDevices() {
 
 function renderReady() {
   const trusted = Boolean(selected()?.trusted);
+  $("to-options").disabled = !ipa;
+  $("to-options").textContent = ipa && !same(options, freshOptions()) ? "Réglages modifiés" : "Réglages";
   $("to-account").disabled = !(ipa && trusted) || pairing;
   $("pair").disabled = $("export").disabled = $("wifi").disabled = !trusted || pairing;
   $("wifi").hidden = Boolean(selected()?.wifi);
@@ -168,6 +173,216 @@ async function pollDevices() {
     renderDevices();
   }
   setTimeout(pollDevices, 1500);
+}
+
+/* Options of the chosen app */
+
+// An absent key already means no.
+const setFlag = (key, on) => setKey(key, on || (key in ipa.info ? false : undefined));
+// [title, explanation, get, set, shown]. A plain key of Info.plist needs no set.
+const SWITCHES = [
+  ["Fichiers visibles", "Les documents de l'app apparaissent dans l'app Fichiers.", () => value("UIFileSharingEnabled") === true && value("LSSupportsOpeningDocumentsInPlace") === true, (on) => { setFlag("UIFileSharingEnabled", on); setFlag("LSSupportsOpeningDocumentsInPlace", on); }],
+  ["120 Hz", "Autorise la fréquence maximale des iPhone Pro.", "CADisableMinimumFrameDurationOnPhone"],
+  ["Plein écran sur iPad", "Désactive le partage d'écran.", "UIRequiresFullScreen"],
+  ["Connexions HTTP", "Autorise les sites sans chiffrement.", () => value("NSAppTransportSecurity")?.NSAllowsArbitraryLoads === true, (on) => setKey("NSAppTransportSecurity", on ? { ...value("NSAppTransportSecurity"), NSAllowsArbitraryLoads: true } : without(value("NSAppTransportSecurity"), "NSAllowsArbitraryLoads"))],
+  ["Plus de mémoire", "Utile aux émulateurs et aux gros jeux. Apple peut le refuser à un compte gratuit.", () => options.more_memory, (on) => { options.more_memory = on; }],
+  ["App Apple Watch", "Elle échoue souvent à l'installation avec un compte gratuit.", () => options.keep_watch, (on) => { options.keep_watch = on; }, () => ipa.watch],
+];
+// Set by other fields, or the app would not start without them.
+const HIDDEN_KEYS = ["CFBundleIdentifier", "CFBundleDisplayName", "CFBundleExecutable", "CFBundlePackageType", "CFBundleIcons", "CFBundleIcons~ipad", "UISupportedDevices"];
+const ICON_SIZES = [120, 180, 152, 167];
+
+let options = null;
+const freshOptions = () => ({ name: "", bundle_id: "", icon: null, extensions: "keep", keep_watch: false, more_memory: false, info: {} });
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const value = (key) => (key in options.info ? options.info[key] : ipa.info[key]) ?? undefined;
+const without = (object, key) => { const { [key]: _, ...rest } = object ?? {}; return Object.keys(rest).length ? rest : undefined; };
+
+/* `undefined` removes the key. Going back to the app's own value forgets the change. */
+function setKey(key, next) {
+  if (same(next, ipa.info[key])) delete options.info[key];
+  else options.info[key] = next ?? null;
+}
+
+function loadOptions() {
+  options = freshOptions();
+  try {
+    Object.assign(options, JSON.parse(localStorage.getItem(ipa.bundle_id)));
+  } catch { /* Nothing kept, or unreadable: the app's own settings are fine. */ }
+}
+
+function saveOptions() {
+  try {
+    if (same(options, freshOptions())) localStorage.removeItem(ipa.bundle_id);
+    else localStorage.setItem(ipa.bundle_id, JSON.stringify(options));
+  } catch { /* Storage full: the settings still apply to this installation. */ }
+}
+
+async function iconBitmap() {
+  const bytes = Uint8Array.from(atob(options.icon), (c) => c.charCodeAt(0));
+  return createImageBitmap(new Blob([bytes], { type: "image/png" }));
+}
+
+/* iOS wants square icons without transparency. */
+function drawIcon(canvas, image) {
+  const side = Math.min(image.width, image.height);
+  const context = canvas.getContext("2d", { alpha: false });
+  context.imageSmoothingQuality = "high";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+}
+
+const pngOf = (canvas) => new Promise((done) => { canvas.toBlob(async (blob) => done(new Uint8Array(await blob.arrayBuffer())), "image/png"); });
+
+async function pickIcon(file) {
+  if (!file) return;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 180;
+    drawIcon(canvas, await createImageBitmap(file));
+    options.icon = btoa(Array.from(await pngOf(canvas), (b) => String.fromCharCode(b)).join(""));
+    showError("options-error");
+  } catch {
+    showError("options-error", "Cette image est illisible");
+  }
+  $("icon-file").value = "";
+  changed();
+}
+
+/* What the program expects: the icon in each size, and nothing for the fields left as they were. */
+async function optionsToSend() {
+  const { icon, ...rest } = options;
+  if (!icon) return rest;
+  const image = await iconBitmap();
+  const icons = [];
+  for (const size of ICON_SIZES) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    drawIcon(canvas, image);
+    icons.push(Array.from(await pngOf(canvas)));
+  }
+  return { ...rest, icons };
+}
+
+function switchRow([title, text, get, set, shown]) {
+  if (shown && !shown()) return [];
+  const row = element("label", "switch");
+  const box = element("input", "");
+  box.type = "checkbox";
+  box.checked = typeof get === "string" ? value(get) === true : get();
+  box.onchange = () => {
+    if (typeof get === "string") setFlag(get, box.checked);
+    else set(box.checked);
+    saveOptions();
+    renderKeys();
+  };
+  const words = element("span", "row__text");
+  words.append(element("b", "", title), element("span", "muted", text));
+  row.append(words, box);
+  return [row];
+}
+
+function keyRow(key) {
+  const row = element("div", "key");
+  const current = value(key);
+  const edit = (next) => {
+    setKey(key, next);
+    row.classList.toggle("changed", key in options.info);
+    saveOptions();
+    renderFields();
+  };
+  let field;
+  if (typeof current === "boolean") {
+    field = element("input", "");
+    field.type = "checkbox";
+    field.checked = current;
+    field.onchange = () => edit(field.checked);
+  } else if (typeof current === "string") {
+    field = element("input", "");
+    field.value = current;
+    field.onchange = () => edit(field.value);
+  } else {
+    field = element(typeof current === "object" ? "textarea" : "input", "");
+    field.value = JSON.stringify(current, null, 2);
+    field.onchange = () => {
+      try {
+        const next = JSON.parse(field.value);
+        if (typeof next !== typeof current || next === null || Array.isArray(next) !== Array.isArray(current)) throw new Error();
+        field.removeAttribute("aria-invalid");
+        edit(next);
+      } catch {
+        field.setAttribute("aria-invalid", "true");
+      }
+    };
+  }
+  field.spellcheck = false;
+  field.setAttribute("aria-label", key);
+  const remove = element("button", "btn btn--ghost", "×");
+  remove.type = "button";
+  remove.setAttribute("aria-label", `Supprimer ${key}`);
+  remove.onclick = () => { setKey(key, undefined); changed(); };
+  row.classList.toggle("changed", key in options.info);
+  row.append(element("code", "", key), field, remove);
+  return row;
+}
+
+function renderKeys() {
+  const search = $("search").value.trim().toLowerCase();
+  const keys = [...new Set([...Object.keys(options.info), ...Object.keys(ipa.info)])]
+    .filter((key) => value(key) !== undefined && !HIDDEN_KEYS.includes(key) && key.toLowerCase().includes(search))
+    .sort();
+  $("keys").replaceChildren(...keys.map(keyRow));
+}
+
+/* Leaves alone the field being typed in. */
+function fill(field, text) {
+  if (field !== document.activeElement) field.value = text;
+}
+
+function renderFields() {
+  $("options-title").textContent = `Réglages de ${ipa.name}`;
+  fill($("opt-name"), options.name || ipa.name);
+  fill($("opt-id"), options.bundle_id || ipa.bundle_id);
+  // The pairing and its own updates look for this exact ID.
+  $("opt-id").disabled = ipa.ianvil;
+  for (const field of document.querySelectorAll("#options [data-key]")) fill(field, value(field.dataset.key) ?? "");
+  $("switches").replaceChildren(...SWITCHES.flatMap(switchRow));
+  $("extensions").hidden = !ipa.extensions;
+  $("extensions-text").textContent = `Widgets, partage, clavier… Cette app en a ${ipa.extensions}. Chacune prend un App ID, et Apple en donne 10 par semaine à un compte gratuit.`;
+  for (const radio of document.getElementsByName("extensions")) radio.checked = radio.value === options.extensions;
+  $("icon-reset").hidden = !options.icon;
+}
+
+async function renderIcon() {
+  const canvas = $("icon");
+  canvas.getContext("2d", { alpha: false });
+  if (options.icon) drawIcon(canvas, await iconBitmap());
+  else {
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#14151c";
+    context.fillRect(0, 0, 180, 180);
+    context.fillStyle = "#9a9eac";
+    context.font = "600 72px Inter, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText([...ipa.name][0]?.toUpperCase() ?? "", 90, 96);
+  }
+}
+
+function changed() {
+  saveOptions();
+  renderFields();
+  renderKeys();
+  renderIcon();
+}
+
+function addKey() {
+  const key = $("new-key").value.trim();
+  if (!key || value(key) !== undefined || HIDDEN_KEYS.includes(key)) return $("new-key").focus();
+  setKey(key, JSON.parse($("new-type").value));
+  $("new-key").value = $("search").value = "";
+  changed();
+  [...$("keys").querySelectorAll("input, textarea")].find((f) => f.ariaLabel === key)?.focus();
 }
 
 /* Pairing alone */
@@ -222,21 +437,33 @@ function setStep(step, percent) {
 
 async function install(event) {
   event.preventDefault();
-  const email = $("email").value.trim();
-  const password = $("password").value;
+  const credentials = signedIn ? null : { email: $("email").value.trim(), password: $("password").value };
+  const email = signingIn = signedIn ?? credentials.email;
   $("password").value = "";
+  document.querySelector('[data-step="pairing"]').hidden = !ipa.ianvil;
   $("keep").textContent = selected()?.wifi ? "Garde l'iPhone déverrouillé, sur le même Wi-Fi." : "Garde l'iPhone branché et déverrouillé.";
   setStep("login", 0);
   show("progress");
   try {
-    const outcome = await invoke("install", { ipa: ipa.path, udid, email, password });
+    const outcome = await invoke("install", { ipa: ipa.path, udid, options: await optionsToSend(), credentials });
     $("trust").textContent = email;
     $("pairing-error").hidden = $("pair-retry").hidden = !outcome.pairing_error;
+    $("done-title").textContent = `${options.name || ipa.name} est sur ton iPhone`;
+    $("done-lead").textContent = ipa.ianvil ? "Quatre réglages sur l'iPhone avant de l'ouvrir." : "À faire une seule fois sur l'iPhone. Avec un compte gratuit, réinstalle l'app avant 7 jours avec le même Apple ID : ses données restent.";
+    for (const li of document.querySelectorAll(".todo .ianvil")) li.hidden = !ipa.ianvil;
     show("done");
   } catch (e) {
     $("ask").close();
     fail(e);
   }
+}
+
+function openAccount() {
+  $("credentials").hidden = $("credentials").disabled = Boolean(signedIn);
+  $("signed-in").hidden = !signedIn;
+  $("signed-email").textContent = signedIn ?? "";
+  show("account");
+  if (!signedIn) $("email").focus();
 }
 
 /* Questions */
@@ -280,7 +507,21 @@ $("minimize").onclick = () => currentWindow.minimize();
 $("close").onclick = $("finish").onclick = () => currentWindow.close();
 $("pick").onclick = () => chooseIpa("pick_ipa");
 $("reload").onclick = downloadIpa;
-$("to-account").onclick = () => { show("account"); $("email").focus(); };
+$("to-account").onclick = openAccount;
+$("change-account").onclick = () => { signedIn = null; openAccount(); };
+$("another").onclick = () => show("prepare");
+$("to-options").onclick = () => { show("options"); changed(); };
+$("options-done").onclick = () => { renderReady(); show("prepare"); };
+$("options-reset").onclick = () => { options = freshOptions(); $("search").value = ""; showError("options-error"); changed(); };
+$("opt-name").onchange = () => { const name = $("opt-name").value.trim(); options.name = name === ipa.name ? "" : name; changed(); };
+$("opt-id").onchange = () => { const id = $("opt-id").value.trim(); options.bundle_id = id === ipa.bundle_id ? "" : id; changed(); };
+for (const field of document.querySelectorAll("#options [data-key]")) field.onchange = () => { setKey(field.dataset.key, field.value.trim() || undefined); changed(); };
+for (const radio of document.getElementsByName("extensions")) radio.onchange = () => { options.extensions = radio.value; saveOptions(); };
+$("icon-file").onchange = () => pickIcon($("icon-file").files[0]);
+$("icon-reset").onclick = () => { options.icon = null; changed(); };
+$("search").oninput = renderKeys;
+$("add-key").onclick = addKey;
+$("new-key").onkeydown = (e) => { if (e.key === "Enter") addKey(); };
 $("pair").onclick = () => pairWith("pair", "Pairing en place. Ferme complètement Ianvil sur l'iPhone, puis rouvre-le.");
 $("export").onclick = () => pairWith("export_pairing", "Fichier enregistré. Il donne accès à ton iPhone : ne le partage pas.");
 $("wifi").onclick = () => pairWith("enable_wifi", "Wi-Fi activé. Débranche l'iPhone : il revient ici, déverrouillé et sur le même réseau que ce PC.", "Activation du Wi-Fi…");
@@ -303,7 +544,11 @@ $("code").oninput = () => {
 };
 
 listen("download", ({ payload }) => setDownload(payload));
-listen("step", ({ payload: [step, percent] }) => setStep(step, percent));
+listen("step", ({ payload: [step, percent] }) => {
+  // Apple accepted the account: a later failure must not ask for it again.
+  if (step !== "login") signedIn = signingIn;
+  setStep(step, percent);
+});
 listen("ask", ({ payload }) => ask(payload));
 listen("tauri://drag-enter", () => document.body.classList.toggle("dropping", screen === "prepare"));
 listen("tauri://drag-leave", () => document.body.classList.remove("dropping"));

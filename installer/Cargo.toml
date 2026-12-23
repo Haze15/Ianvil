@@ -1,9 +1,9 @@
 [package]
 name = "ianvil-installer"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 license = "MIT"
-description = "Signs Ianvil with your Apple ID and installs it on your iPhone"
+description = "Signs iOS apps with your Apple ID and installs them on your iPhone"
 
 [build-dependencies]
 tauri-build = "2"

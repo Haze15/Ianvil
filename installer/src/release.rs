@@ -7,7 +7,8 @@ use std::{
 use rootcause::prelude::*;
 
 /// Published by `.github/workflows/ianvil-build.yml` after each build of `main`.
-pub const IPA_URL: &str = "https://github.com/Haze15/Ianvil/releases/download/continuous/Ianvil.ipa";
+pub const IPA_URL: &str =
+    "https://github.com/Haze15/Ianvil/releases/download/continuous/Ianvil.ipa";
 
 /// Downloads the latest IPA and returns its path. `progress` gets a percentage.
 pub async fn download(
@@ -72,7 +73,10 @@ mod tests {
     #[test]
     fn keeps_the_last_good_file() {
         let dir = tempfile::tempdir().unwrap();
-        let (path, seen) = fetch(dir.path(), "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ngood");
+        let (path, seen) = fetch(
+            dir.path(),
+            "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ngood",
+        );
         let path = path.unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"good");
         assert_eq!(seen.last(), Some(&100));

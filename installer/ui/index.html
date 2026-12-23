@@ -30,14 +30,15 @@
 
     <section class="screen" id="prepare">
       <div class="body">
-        <h1>Installer Ianvil</h1>
-        <p class="lead">Dernière version prise sur GitHub. iPhone par câble ou en Wi-Fi.</p>
+        <h1>Installer une app</h1>
+        <p class="lead">Ianvil, ou n'importe quel fichier .ipa. iPhone par câble ou en Wi-Fi.</p>
         <div class="rows">
           <div class="row">
             <span class="tile"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span>
             <div class="row__text"><b id="ipa-name">Ianvil.ipa</b><span class="muted" id="ipa-detail"></span><div class="bar bar--thin" id="download" role="progressbar" aria-label="Téléchargement" aria-valuemin="0" aria-valuemax="100"><div></div></div></div>
-            <button type="button" class="btn btn--ghost" id="reload" hidden>Télécharger</button>
-            <button type="button" class="btn" id="pick">Autre fichier</button>
+            <button type="button" class="btn btn--ghost" id="reload" hidden>Prendre Ianvil</button>
+            <button type="button" class="btn btn--ghost" id="pick">Choisir une app</button>
+            <button type="button" class="btn" id="to-options" disabled>Réglages</button>
           </div>
           <div id="devices"></div>
         </div>
@@ -53,13 +54,56 @@
         <button type="button" class="btn btn--primary" id="to-account" disabled>Continuer</button></footer>
     </section>
 
+    <section class="screen" id="options" hidden>
+      <div class="body">
+        <h1 id="options-title"></h1>
+        <p class="lead">Appliqués avant la signature, et gardés sur ce PC pour la prochaine installation.</p>
+
+        <h2>Identité</h2>
+        <div class="identity">
+          <label class="icon"><canvas id="icon" width="180" height="180"></canvas><span>Icône</span><input type="file" id="icon-file" accept="image/png,image/jpeg,image/webp" aria-label="Icône"></label>
+          <div class="fields">
+            <label>Nom<input id="opt-name" spellcheck="false"></label>
+            <label>Version<input id="opt-version" data-key="CFBundleShortVersionString" spellcheck="false"></label>
+            <label>Identifiant<input id="opt-id" spellcheck="false"></label>
+            <label>iOS minimum<input id="opt-ios" data-key="MinimumOSVersion" spellcheck="false"></label>
+          </div>
+        </div>
+        <button type="button" class="btn btn--ghost" id="icon-reset" hidden>Remettre l'icône d'origine</button>
+        <p class="error" id="options-error" role="alert" hidden></p>
+
+        <h2>Comportement</h2>
+        <div class="rows" id="switches"></div>
+
+        <div id="extensions">
+          <h2>Extensions</h2>
+          <p class="muted" id="extensions-text"></p>
+          <div class="segments" role="radiogroup" aria-label="Extensions">
+            <label><input type="radio" name="extensions" value="keep">Garder</label>
+            <label><input type="radio" name="extensions" value="share">Un seul App ID</label>
+            <label><input type="radio" name="extensions" value="remove">Supprimer</label>
+          </div>
+        </div>
+
+        <details id="advanced">
+          <summary>Tous les réglages de l'app<span class="muted">Info.plist, pour utilisateurs avancés</span></summary>
+          <div class="tools"><input id="search" type="search" placeholder="Chercher une clé" aria-label="Chercher une clé" spellcheck="false"><input id="new-key" placeholder="Nouvelle clé" aria-label="Nouvelle clé" spellcheck="false"><select id="new-type" aria-label="Type"><option value='""'>Texte</option><option value="true">Oui / non</option><option value="0">Nombre</option><option value="[]">Liste</option><option value="{}">Groupe</option></select><button type="button" class="btn" id="add-key">Ajouter</button></div>
+          <div id="keys"></div>
+        </details>
+      </div>
+      <footer><button type="button" class="btn btn--ghost" id="options-reset">Tout réinitialiser</button><span class="spacer"></span><button type="button" class="btn btn--primary" id="options-done">Terminé</button></footer>
+    </section>
+
     <form class="screen" id="account" hidden>
       <div class="body">
         <h1>Ton Apple ID</h1>
         <p class="lead">Apple l'exige pour signer l'app. Un compte gratuit suffit, un compte secondaire est plus prudent.</p>
+        <fieldset id="credentials">
         <label>Adresse e-mail<input type="email" id="email" autocomplete="off" spellcheck="false" required></label>
         <label>Mot de passe<input type="password" id="password" autocomplete="off" required></label>
         <p class="note">Le mot de passe sert à cette connexion et n'est pas enregistré. Un serveur tiers simule le Mac qu'Apple attend. Il ne reçoit pas le mot de passe.</p>
+        </fieldset>
+        <div class="row ready" id="signed-in" hidden><div class="row__text"><b id="signed-email"></b><span class="muted">Connecté jusqu'à la fermeture du programme</span></div><button type="button" class="btn" id="change-account">Changer de compte</button></div>
       </div>
       <footer><button type="button" class="btn btn--ghost" id="back">Retour</button><button class="btn btn--primary">Installer</button></footer>
     </form>
@@ -91,18 +135,18 @@
 
     <section class="screen" id="done" hidden>
       <div class="body">
-        <h1>Ianvil est sur ton iPhone</h1>
-        <p class="lead">Quatre réglages sur l'iPhone avant de l'ouvrir.</p>
+        <h1 id="done-title"></h1>
+        <p class="lead" id="done-lead"></p>
         <ol class="todo">
           <li><b>Mode développeur</b><span>Réglages, Confidentialité et sécurité, Mode développeur. L'iPhone redémarre.</span></li>
           <li><b>Confiance</b><span>Réglages, Général, VPN et gestion de l'appareil, puis <em id="trust"></em>.</span></li>
-          <li><b>LocalDevVPN</b><span>Installe-le depuis l'App Store et active-le.</span></li>
-          <li><b>Ianvil</b><span>Ouvre l'app et connecte le même Apple ID.</span></li>
+          <li class="ianvil"><b>LocalDevVPN</b><span>Installe-le depuis l'App Store et active-le.</span></li>
+          <li class="ianvil"><b>Ianvil</b><span>Ouvre l'app et connecte le même Apple ID.</span></li>
         </ol>
         <p class="error" id="pairing-error" role="alert" hidden>Le fichier de pairing n'a pas pu être déposé. Déverrouille l'iPhone et réessaie.</p>
         <button type="button" class="btn" id="pair-retry" hidden>Réessayer le pairing</button>
       </div>
-      <footer><button type="button" class="btn btn--primary" id="finish">Fermer</button></footer>
+      <footer><button type="button" class="btn" id="another">Installer une autre app</button><button type="button" class="btn btn--primary" id="finish">Fermer</button></footer>
     </section>
   </main>
 

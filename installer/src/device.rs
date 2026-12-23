@@ -200,7 +200,7 @@ fn dictionary(xml: &[u8]) -> Result<Dictionary, Report> {
         .ok_or_else(|| report!("Fichier de pairing invalide"))
 }
 
-fn is_ianvil(bundle_id: &str) -> bool {
+pub fn is_ianvil(bundle_id: &str) -> bool {
     let id = "com.Ianvil.Ianvil";
     // Signing appends the team ID.
     bundle_id

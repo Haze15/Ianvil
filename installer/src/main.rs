@@ -4,6 +4,7 @@ mod account;
 mod device;
 mod install;
 mod ipa;
+mod options;
 mod release;
 mod ui;
 
@@ -75,10 +76,11 @@ async fn install(
     ui: State<'_, Ui>,
     ipa: PathBuf,
     udid: String,
-    email: String,
-    password: String,
+    options: options::Options,
+    credentials: Option<account::Credentials>,
+    signed_in: State<'_, account::SignedIn>,
 ) -> Result<install::Outcome, Failure> {
-    Ok(install::run(&ui, &ipa, &udid, &email, &password).await?)
+    Ok(install::run(&ui, &ipa, &udid, &options, credentials, &signed_in).await?)
 }
 
 /// Puts a new pairing file in the Ianvil already on the device.
@@ -131,6 +133,7 @@ fn main() {
         .setup(|app| {
             use tauri::Manager;
             app.manage(Ui::new(app.handle().clone()));
+            app.manage(account::SignedIn::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

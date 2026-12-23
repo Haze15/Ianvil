@@ -25,7 +25,42 @@ const ANISETTE_SERVERS: [&str; 4] = [
     "https://mac-ani.jkcoxson.com",
 ];
 
-pub async fn login(ui: &Ui, email: &str, password: &str) -> Result<DeveloperSession, Report> {
+#[derive(serde::Deserialize)]
+pub struct Credentials {
+    email: String,
+    password: String,
+}
+
+#[derive(Clone)]
+pub struct Account {
+    pub email: String,
+    pub session: DeveloperSession,
+    pub team: DeveloperTeam,
+}
+
+/// Kept until the program closes, so that several apps need one connection.
+#[derive(Default)]
+pub struct SignedIn(tokio::sync::Mutex<Option<Account>>);
+
+impl SignedIn {
+    /// Without credentials, takes the account of the last connection.
+    pub async fn open(&self, ui: &Ui, with: Option<Credentials>) -> Result<Account, Report> {
+        let mut kept = self.0.lock().await;
+        if let Some(Credentials { email, password }) = with {
+            *kept = None;
+            let mut session = login(ui, &email, &password).await?;
+            let team = team(ui, &mut session).await?;
+            *kept = Some(Account {
+                email,
+                session,
+                team,
+            });
+        }
+        kept.clone().ok_or_else(|| report!("Connecte ton Apple ID"))
+    }
+}
+
+async fn login(ui: &Ui, email: &str, password: &str) -> Result<DeveloperSession, Report> {
     let mut last = report!("Aucun serveur anisette");
     for server in ANISETTE_SERVERS {
         let provider = RemoteV3AnisetteProvider::default_provider()?
@@ -99,7 +134,7 @@ fn parse_two_factor(answer: &str) -> Option<TwoFactorCallbackResponse> {
     }
 }
 
-pub async fn team(ui: &Ui, session: &mut DeveloperSession) -> Result<DeveloperTeam, Report> {
+async fn team(ui: &Ui, session: &mut DeveloperSession) -> Result<DeveloperTeam, Report> {
     let mut teams = session.list_teams().await?;
     if teams.is_empty() {
         bail!("Cet Apple ID n'a pas d'équipe de développement");
