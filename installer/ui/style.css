@@ -221,6 +221,7 @@ pre { margin-top: 20px; padding: 14px; max-height: 240px; overflow: auto; border
 .todo b { font-size: 14px; font-weight: 600; }
 .todo span { color: var(--muted); }
 .todo em { font-style: normal; color: var(--text); }
+.todo .qr { grid-column: 2; margin-top: 10px; border-radius: 8px; }
 
 /* Questions */
 dialog { margin: auto; width: 440px; max-width: calc(100vw - 48px); padding: 0; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; background: linear-gradient(#22232b, #14151c); color: var(--text); box-shadow: 0 24px 80px rgb(0 0 0 / 0.6); }

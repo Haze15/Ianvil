@@ -211,6 +211,9 @@ public func ensureMinimuxerReady() async throws {
         )
     }
     if !CellularRefreshManager.shared.isEnabled {
+        if case .failure(.noVPN) = await isMinimuxerReady() {
+            await LocalDevVPN.connect()
+        }
         try await withRemotePairingRetry {
             if case .failure(let error) = await isMinimuxerReady() {
                 throw error.asOperationError

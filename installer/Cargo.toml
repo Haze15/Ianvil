@@ -1,6 +1,6 @@
 [package]
 name = "ianvil-installer"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2024"
 license = "MIT"
 description = "Signs iOS apps with your Apple ID and installs them on your iPhone"

@@ -317,13 +317,7 @@ private struct LocalDevVPNStep: View {
     @State private var isConnected = false
     @State private var errorMessage: String? = nil
 
-    private let vpnSchemeURL = URL(string: "localdevvpn://")!
-    private let vpnConnectURL = URL(string: "localdevvpn://enable?scheme=sidestore")!
-    private let appStoreURL = URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!
-
-    private var isInstalled: Bool {
-        UIApplication.shared.canOpenURL(vpnSchemeURL)
-    }
+    private var isInstalled: Bool { LocalDevVPN.isInstalled }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -410,7 +404,7 @@ private struct LocalDevVPNStep: View {
 
                         if !isInstalled {
                             SwiftUI.Button(action: {
-                                UIApplication.shared.open(appStoreURL)
+                                UIApplication.shared.open(LocalDevVPN.appStoreURL)
                             }) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "arrow.down.app")
@@ -498,13 +492,13 @@ private struct LocalDevVPNStep: View {
 
         if isInstalled {
             errorMessage = nil
-            UIApplication.shared.open(vpnConnectURL, options: [:]) { success in
+            UIApplication.shared.open(LocalDevVPN.connectURL, options: [:]) { success in
                 if !success {
                     errorMessage = NSLocalizedString("LocalDevVPN is not installed on this device.", comment: "")
                 }
             }
         } else {
-            UIApplication.shared.open(vpnConnectURL, options: [:]) { success in
+            UIApplication.shared.open(LocalDevVPN.connectURL, options: [:]) { success in
                 if !success {
                     errorMessage = NSLocalizedString("LocalDevVPN is not installed on this device.", comment: "")
                 }
